@@ -7,7 +7,7 @@ require __DIR__ . '/areas.php';
 require __DIR__ . '/manuales-pdf.php';
 exigirPermiso('Manuales y procedimientos', 'ver');
 
-$isAdmin = (int) $_SESSION['rol_id'] === 1;
+$canAccessAllAreas = puede('Manuales de todas las áreas', 'ver');
 $canCreate = puede('Manuales y procedimientos', 'crear');
 $canEdit = puede('Manuales y procedimientos', 'editar');
 $canDelete = puede('Manuales y procedimientos', 'eliminar');
@@ -42,7 +42,7 @@ try {
     $statement = $db->prepare('SELECT area FROM usuarios WHERE id = ?');
     $statement->execute([(int) $_SESSION['id_usuario']]);
     $userArea = $statement->fetchColumn();
-    $availableAreas = $isAdmin ? $areas : (isset($areas[$userArea]) ? [$userArea => $areas[$userArea]] : []);
+    $availableAreas = $canAccessAllAreas ? $areas : (isset($areas[$userArea]) ? [$userArea => $areas[$userArea]] : []);
     $requestedArea = manualString($_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET, 'area');
     if ($requestedArea !== '' && !isset($availableAreas[$requestedArea])) {
         http_response_code(403);
@@ -218,7 +218,7 @@ portalStart($pageTitle);
 ?>
 <div class="clients-header">
     <?php portalBrand(); ?>
-    <div><h1><?= e($pageTitle) ?></h1><p><?= $viewing ? e($viewing['descripcion']) : ($isManagement ? 'Administra los manuales en PDF según tus permisos.' : 'Consulta los documentos en PDF disponibles para tu área.') ?></p></div>
+    <div><h1><?= e($pageTitle) ?></h1><p><?= $viewing ? e($viewing['descripcion']) : ($isManagement ? 'Administra los manuales en PDF según tus permisos.' : 'Consulta los documentos en PDF disponibles para las áreas autorizadas.') ?></p></div>
 </div>
 <?php if ($notice !== ''): ?><p class="notice" role="status"><?= e($notice) ?></p><?php endif; ?>
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
@@ -237,7 +237,7 @@ portalStart($pageTitle);
 <?php elseif ($selectedArea === ''): ?>
     <p class="notice">No tienes un área asignada. Solicítala al administrador para consultar manuales.</p>
 <?php else: ?>
-<?php if ($isManagement || $isAdmin): ?>
+<?php if ($isManagement || $canAccessAllAreas): ?>
 <section class="card clients-card manuals-card">
     <form method="get" class="permissions-role-form">
         <label>Áreas

@@ -38,12 +38,13 @@ function portalStart(string $title): void
     $canViewManuals = puede('Manuales y procedimientos', 'ver');
     $canManageManuals = $canViewManuals && (puede('Manuales y procedimientos', 'crear')
         || puede('Manuales y procedimientos', 'editar') || puede('Manuales y procedimientos', 'eliminar'));
+    $canAccessAllManualAreas = $canViewManuals && puede('Manuales de todas las áreas', 'ver');
     $isAdmin = (int) $_SESSION['rol_id'] === 1;
     $sidebarManuals = [];
     if ($canViewManuals) {
         require __DIR__ . '/areas.php';
         try {
-            if ($isAdmin) {
+            if ($canAccessAllManualAreas) {
                 $sidebarManuals = $db->query('SELECT id, titulo, area FROM manuales ORDER BY titulo, id')->fetchAll();
             } else {
                 $statement = $db->prepare('SELECT area FROM usuarios WHERE id = ?');
@@ -136,7 +137,7 @@ function portalStart(string $title): void
                     <div class="sidebar-submenu">
                         <?php foreach ($sidebarManuals as $sidebarManual): ?>
                             <?php
-                            $sidebarLabel = $isAdmin && isset($areas[$sidebarManual['area']])
+                            $sidebarLabel = $canAccessAllManualAreas && isset($areas[$sidebarManual['area']])
                                 ? $sidebarManual['titulo'] . ' (' . $areas[$sidebarManual['area']] . ')'
                                 : $sidebarManual['titulo'];
                             $sidebarUrl = 'manuales.php?area=' . rawurlencode($sidebarManual['area'])

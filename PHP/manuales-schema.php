@@ -22,5 +22,5 @@ function instalarEsquemaManuales(PDO $db): void
             INDEX (area, titulo)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
-    $db->exec("INSERT INTO modulos (nombre) VALUES ('Manuales y procedimientos') ON DUPLICATE KEY UPDATE id = id");
+    $db->exec("INSERT INTO modulos (nombre) VALUES ('Manuales y procedimientos'), ('Manuales de todas las áreas') ON DUPLICATE KEY UPDATE id = id");
 }
