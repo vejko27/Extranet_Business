@@ -377,35 +377,39 @@ portalStart('Recursos Humanos');
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?> Si seleccionaste una foto, vuelve a seleccionarla.</p><?php endif; ?>
 
 <?php if (!$showForm): ?>
-<div class="personal-toolbar">
+<div class="personal-toolbar personal-list-toolbar">
     <form method="get" class="personal-search">
         <?php if ($archived): ?><input type="hidden" name="archivados" value="1"><?php endif; ?>
         <label><span class="sr-only">Buscar por nombre o documento</span><input name="buscar" placeholder="Buscar por nombre o documento" value="<?= e($search) ?>" maxlength="100"></label>
         <button type="submit">Buscar</button>
     </form>
-    <div class="actions">
+    <div class="actions personal-list-toolbar-actions">
         <a class="button" href="personal.php<?= $archived ? '' : '?archivados=1' ?>"><?= $archived ? 'Ver fichas activas' : 'Fichas archivadas' ?></a>
         <?php if ($canCreate && !$archived): ?><a class="button" href="personal.php?modo=crear">+ Nueva ficha</a><?php endif; ?>
     </div>
 </div>
-<div class="card users-card"><div class="table-wrap">
-<table class="users-table">
+<div class="card users-card personal-list-card"><div class="table-wrap">
+<table class="users-table personal-list-table">
     <thead><tr><th>N°</th><th>Apellidos y nombres</th><th>Documento</th><th>Puesto</th><th>Sede</th><th>Ingreso</th><th>Celular</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>
     <?php foreach ($records as $index => $person): ?>
         <tr>
             <td data-label="N°"><?= $index + 1 ?></td><td data-label="Apellidos y nombres"><?= e(trim($person['apellido_paterno'] . ' ' . $person['apellido_materno'] . ', ' . $person['nombres'])) ?></td>
             <td data-label="Documento"><?= e($person['dni'] ?: ($person['carnet_extranjeria'] ?: $person['pasaporte'])) ?></td>
-            <td data-label="Puesto"><?= e($person['puesto']) ?></td><td data-label="Sede"><?= e($person['sede']) ?></td><td data-label="Ingreso"><?= e($person['ingreso']) ?></td><td data-label="Celular"><?= e($person['celular']) ?></td><td data-label="Estado"><?= e(ucfirst($person['estado'])) ?></td>
-            <td data-label="Acciones"><div class="actions">
+            <td data-label="Puesto"><?= e($person['puesto']) ?></td><td data-label="Sede"><?= e($person['sede']) ?></td><td data-label="Ingreso"><?= e($person['ingreso']) ?></td><td data-label="Celular"><?= e($person['celular']) ?></td><td data-label="Estado"><span class="users-badge <?= $person['estado'] === 'activo' ? 'users-badge-active' : 'users-badge-inactive' ?>"><?= e(ucfirst($person['estado'])) ?></span></td>
+            <td data-label="Acciones"><div class="personal-list-actions">
+                <div class="actions">
                 <a class="button" href="personal-documentos.php?id=<?= (int) $person['id'] ?>">Documentos</a>
-                <a class="button" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=ver">Ver</a>
-                <?php if (!$archived && $canEdit): ?><a class="button" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=editar">Editar</a><?php endif; ?>
-                <?php if (!$archived && $canEdit && $person['estado'] === 'activo'): ?>
-                    <form method="post" class="actions"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="cese"><label><span class="sr-only">Fecha de cese</span><input type="date" name="fecha_cese" required></label><button type="submit">Dar de baja</button></form>
-                <?php endif; ?>
+                <a class="button button-secondary" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=ver">Ver</a>
+                <?php if (!$archived && $canEdit): ?><a class="button button-secondary" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=editar">Editar</a><?php endif; ?>
                 <?php if ($canDelete): ?>
-                    <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="<?= $archived ? 'restaurar' : 'archivar' ?>"><button type="submit"><?= $archived ? 'Restaurar' : 'Archivar' ?></button></form>
+                    <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="<?= $archived ? 'restaurar' : 'archivar' ?>"><button type="submit" class="button-secondary"><?= $archived ? 'Restaurar' : 'Archivar' ?></button></form>
+                <?php endif; ?>
+                </div>
+                <?php if (!$archived && $canEdit && $person['estado'] === 'activo'): ?>
+                    <details class="personal-termination"><summary>Dar de baja</summary>
+                        <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="cese"><label>Fecha de cese <input type="date" name="fecha_cese" required></label><button type="submit">Confirmar baja</button></form>
+                    </details>
                 <?php endif; ?>
             </div></td>
         </tr>
