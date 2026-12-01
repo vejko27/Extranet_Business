@@ -10,6 +10,40 @@ if (portalShell && sidebarToggle) {
         console.warn("No se pudo recuperar el estado del menú lateral.", error);
     }
 
+    const payslipsTable = document.querySelector(".payslips-table");
+    if (payslipsTable) {
+        const changedForms = new Set();
+        const selects = payslipsTable.querySelectorAll("select.payslips-state:not(:disabled)");
+
+        selects.forEach((select) => {
+            const initialValue = select.value;
+            select.addEventListener("change", () => {
+                select.dataset.changed = select.value === initialValue ? "0" : "1";
+                const form = select.form;
+                const hasChanges = Array.from(form.elements).some((element) => element.dataset.changed === "1");
+                if (hasChanges) changedForms.add(form);
+                else changedForms.delete(form);
+            });
+        });
+
+        payslipsTable.querySelectorAll("form[id^='payslips-person-']").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                const otherChanges = Array.from(changedForms).some((changedForm) => changedForm !== form);
+                if (otherChanges && !window.confirm("Hay cambios sin guardar en otros trabajadores. ¿Deseas descartarlos?")) {
+                    event.preventDefault();
+                    return;
+                }
+                changedForms.clear();
+            });
+        });
+        window.addEventListener("beforeunload", (event) => {
+            if (changedForms.size > 0) {
+                event.preventDefault();
+                event.returnValue = "";
+            }
+        });
+    }
+
     const clientsSearch = document.getElementById("clients-search");
     const clientsSearchForm = document.getElementById("clients-search-form");
     const clientsSearchInput = document.getElementById("clients-search-input");

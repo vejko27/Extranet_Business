@@ -32,6 +32,8 @@ function portalStart(string $title): void
     $canViewClients = puede('Clientes', 'ver');
     $canViewBasc = puede('BASC Comercial', 'ver');
     $canViewPersonal = puede('Recursos Humanos', 'ver');
+    $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
+    $canViewPayslips = puede('Entrega de boletas', 'ver');
     $canViewManuals = puede('Manuales y procedimientos', 'ver');
     $canManageManuals = $canViewManuals && (puede('Manuales y procedimientos', 'crear')
         || puede('Manuales y procedimientos', 'editar') || puede('Manuales y procedimientos', 'eliminar'));
@@ -134,16 +136,24 @@ function portalStart(string $title): void
             <?php if ($canManageManuals): ?>
                 <?php sidebarLink('administrar-manuales.php', 'Administrar manuales', 'A', $page === 'administrar-manuales.php'); ?>
             <?php endif; ?>
-            <?php if ($canViewPersonal): ?>
-                <details class="sidebar-group"<?= in_array($page, ['personal.php', 'personal-documentos.php', 'contratos.php'], true) ? ' open' : '' ?>>
+            <?php if ($canViewDocumentControl || $canViewPayslips): ?>
+                <details class="sidebar-group"<?= in_array($page, ['personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php'], true) ? ' open' : '' ?>>
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Recursos Humanos">
                         <span class="sidebar-icon" aria-hidden="true">R</span>
                         <span class="sidebar-label">Recursos Humanos</span>
                         <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
                     </summary>
                     <div class="sidebar-submenu">
-                        <?php sidebarLink('personal.php', 'Personal', 'P', in_array($page, ['personal.php', 'personal-documentos.php'], true)); ?>
-                        <?php sidebarLink('contratos.php', 'Contratos', 'C', $page === 'contratos.php'); ?>
+                        <?php if ($canViewPersonal): ?>
+                            <?php sidebarLink('personal.php', 'Personal', 'P', in_array($page, ['personal.php', 'personal-documentos.php'], true)); ?>
+                            <?php sidebarLink('contratos.php', 'Contratos', 'C', $page === 'contratos.php'); ?>
+                        <?php endif; ?>
+                        <?php if ($canViewDocumentControl): ?>
+                            <?php sidebarLink('control-documentos.php', 'Control de documentos', 'D', $page === 'control-documentos.php'); ?>
+                        <?php endif; ?>
+                        <?php if ($canViewPayslips): ?>
+                            <?php sidebarLink('entrega-boletas.php', 'Entrega de Boletas', 'B', $page === 'entrega-boletas.php'); ?>
+                        <?php endif; ?>
                     </div>
                 </details>
             <?php endif; ?>
@@ -166,7 +176,7 @@ function portalStart(string $title): void
         </form>
     </aside>
     <div class="portal-content">
-        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php'): ?>
+        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php'): ?>
         <header class="portal-header">
             <?php portalBrand(); ?>
             <div class="portal-heading">
@@ -175,7 +185,7 @@ function portalStart(string $title): void
             </div>
         </header>
         <?php endif; ?>
-        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php'], true) ? ' class="clients-main"' : ''))) ?>>
+        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php'], true) ? ' class="clients-main"' : ''))) ?>>
     <?php
 }
 

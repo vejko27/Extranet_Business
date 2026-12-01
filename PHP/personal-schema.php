@@ -30,10 +30,34 @@ function instalarEsquemaPersonal(PDO $db): void
             personal_id INT UNSIGNED NOT NULL,
             nombre VARCHAR(255) NOT NULL,
             tipo VARCHAR(30) NOT NULL,
+            clase_documento VARCHAR(150) NOT NULL DEFAULT '',
+            vencimiento DATE NULL DEFAULT NULL,
             contenido LONGBLOB NOT NULL,
             creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
-    $db->exec("INSERT INTO modulos (nombre) VALUES ('Recursos Humanos') ON DUPLICATE KEY UPDATE id = id");
+    $statement = $db->prepare(
+        'SELECT COUNT(*) FROM information_schema.columns
+         WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?'
+    );
+    $statement->execute(['personal_documentos', 'clase_documento']);
+    if ((int) $statement->fetchColumn() === 0) {
+        $db->exec("ALTER TABLE personal_documentos ADD COLUMN clase_documento VARCHAR(150) NOT NULL DEFAULT ''");
+    }
+    $statement->execute(['personal_documentos', 'vencimiento']);
+    if ((int) $statement->fetchColumn() === 0) {
+        $db->exec('ALTER TABLE personal_documentos ADD COLUMN vencimiento DATE NULL DEFAULT NULL');
+    }
+    $db->exec(
+        "CREATE TABLE IF NOT EXISTS entrega_boletas (
+            personal_id INT UNSIGNED NOT NULL,
+            anio SMALLINT UNSIGNED NOT NULL,
+            periodo VARCHAR(20) NOT NULL,
+            estado ENUM('pendiente', 'entregado', 'no_aplica') NOT NULL,
+            PRIMARY KEY (personal_id, anio, periodo),
+            FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $db->exec("INSERT INTO modulos (nombre) VALUES ('Recursos Humanos'), ('Control de documentos'), ('Entrega de boletas') ON DUPLICATE KEY UPDATE id = id");
 }

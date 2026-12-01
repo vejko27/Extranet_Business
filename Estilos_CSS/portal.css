@@ -160,6 +160,57 @@ th { color: #536a73; }
 .personal-repeat { margin: 12px 0; padding: 14px; border: 1px solid #e4eaec; border-radius: 8px; }
 .personal-repeat-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .personal-repeat .personal-grid { margin-bottom: 0; }
+.personal-document-edit { margin-top: 10px; }
+.personal-document-edit summary { color: #006d88; cursor: pointer; }
+.personal-document-edit .personal-search { margin-top: 10px; }
+.contracts-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.contracts-summary > div { display: flex; min-height: 60px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px; border: 1px solid #718096; text-align: center; font-size: 12px; }
+.contracts-summary-title { color: #172f39; background: #ffc107; font-weight: 700; text-transform: uppercase; }
+.contracts-summary-vigente { color: #166534; background: #bbf7d0; }
+.contracts-summary-por-vencer { color: #854d0e; background: #fef08a; }
+.contracts-summary-vencido { color: #991b1b; background: #fecaca; }
+.contracts-summary-pendiente, .contracts-summary-sin-contrato { color: #334155; background: #e2e8f0; }
+.contracts-search, .contracts-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.contracts-search input:not([type=hidden]) { min-width: 0; flex: 1 1 220px; margin: 0; }
+.contracts-actions { margin-top: 12px; }
+.contracts-actions .personal-search { flex: 1 1 280px; }
+.contracts-options { margin: 0; }
+.contracts-card .muted { margin: 12px 0; }
+.contracts-table a { color: #006d88; font-weight: 600; }
+.contracts-table small { display: block; margin-top: 4px; color: #536a73; }
+.contracts-table-colored .contracts-row-vigente { background: #dcfce7; }
+.contracts-table-colored .contracts-row-por-vencer { background: #fef9c3; }
+.contracts-table-colored .contracts-row-vencido { background: #fee2e2; }
+.contracts-table-colored .contracts-row-pendiente, .contracts-table-colored .contracts-row-sin-contrato { background: #f1f5f9; }
+.documents-person { margin-top: 16px; }
+.documents-person-heading { display: none; }
+.documents-person .table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; }
+.documents-table { table-layout: fixed; }
+.documents-table .documents-col-person { width: 17%; }
+.documents-table .documents-col-type { width: 15%; }
+.documents-table .documents-col-file { width: 23%; }
+.documents-table .documents-col-date, .documents-table .documents-col-days { width: 12%; }
+.documents-table .documents-col-status { width: 11%; }
+.documents-table .documents-col-action { width: 10%; }
+.documents-table th, .documents-table td { overflow-wrap: anywhere; }
+.documents-table th.documents-person-cell { color: #203d48; background: #fff; font-size: 13px; letter-spacing: 0; text-align: center; text-transform: none; vertical-align: middle; }
+.payslips-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.payslips-filters label { flex: 0 1 140px; min-width: 0; }
+.payslips-filters .payslips-search { flex: 1 1 240px; }
+.payslips-filters button { min-height: 42px; }
+.payslips-table-wrap { margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.payslips-table { width: max-content; min-width: 100%; }
+.payslips-table th, .payslips-table td { min-width: 135px; padding: 10px 8px; border: 1px solid #e2e8f0; white-space: normal; }
+.payslips-table thead th { color: #475569; background: #f8fafc; font-size: 11px; text-transform: uppercase; }
+.payslips-table .payslips-person, .payslips-table thead th:first-child { position: sticky; left: 0; z-index: 1; width: 200px; min-width: 200px; max-width: 200px; background: #fff; overflow-wrap: anywhere; }
+.payslips-table thead th:first-child { z-index: 2; background: #f8fafc; }
+.payslips-person a { color: #006d88; }
+.payslips-person button { margin-top: 8px; padding: 8px 12px; }
+.payslips-readonly { display: block; margin-top: 6px; color: #536a73; font-size: 12px; font-weight: 400; }
+.payslips-table select.payslips-state { width: 130px; height: 38px; margin: 0; font-size: 13px; }
+.payslips-table select.payslips-state-entregado { border-color: #86efac; color: #166534; background: #f0fdf4; }
+.payslips-table select.payslips-state-no_aplica { border-color: #cbd5e1; color: #475569; background: #f1f5f9; }
+.payslips-table select:disabled { opacity: 1; }
 @media print {
     .sidebar, .personal-no-print, .personal-add, .personal-remove { display: none !important; }
     .portal-shell { display: block; }
@@ -224,6 +275,7 @@ th { color: #536a73; }
     main button, .button { min-height: 44px; }
     .button { display: inline-flex; align-items: center; justify-content: center; }
     input:not([type=checkbox]):not([type=hidden]), select { min-height: 44px; }
+    .payslips-table .payslips-person, .payslips-table thead th:first-child { width: 120px; min-width: 120px; max-width: 120px; }
 }
 @media (max-width: 900px) {
     .users-table, .users-table tbody, .users-table tr, .clients-table, .clients-table tbody, .clients-table tr { display: block; width: 100%; }
@@ -235,6 +287,11 @@ th { color: #536a73; }
     .users-table td[colspan], .clients-table td[colspan] { display: block; }
     .users-table td[colspan]::before, .clients-table td[colspan]::before { content: none; }
     .users-table td:last-child, .clients-table td:last-child { border-bottom: 0; }
+    .users-table td > .personal-document-edit { grid-column: 2; }
+    .documents-person-heading { display: block; margin: 0 0 10px; color: #006d88; font-size: 15px; overflow-wrap: anywhere; }
+    .documents-person-heading small { display: block; margin-top: 4px; color: #536a73; font-size: 12px; }
+    .documents-person .table-wrap { border: 0; border-radius: 0; }
+    .documents-table th.documents-person-cell { display: none; }
     .users-badge, .clients-badge { justify-self: start; }
     .permissions-table, .permissions-table tbody { display: block; width: 100%; }
     .permissions-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
