@@ -123,7 +123,7 @@ function portalStart(string $title): void
                     </summary>
                     <div class="sidebar-submenu">
                         <?php sidebarLink('cobranzas.php', 'Dashboard', 'D', $page === 'cobranzas.php'); ?>
-                        <?php sidebarLink('cobros-recurrentes.php', 'Cobros recurrentes', 'R', $page === 'cobros-recurrentes.php'); ?>
+                        <?php sidebarLink('cobros-recurrentes.php', 'Clientes por Cobrar', 'C', $page === 'cobros-recurrentes.php'); ?>
                     </div>
                 </details>
             <?php endif; ?>

@@ -95,11 +95,11 @@ if ($load !== null) {
     }
 }
 
-portalStart('Cobros recurrentes');
+portalStart('Clientes por Cobrar');
 ?>
 <div class="clients-header">
     <?php portalBrand(); ?>
-    <div><h1>Cobros recurrentes</h1><p>Cartera de cuentas por cobrar importada desde Excel.</p></div>
+    <div><h1>Clientes por Cobrar</h1><p>Cartera de cuentas por cobrar importada desde Excel.</p></div>
 </div>
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if ($imported): ?><p class="notice" role="status">Carga importada correctamente: <?= (int) $load['registros'] ?> documentos.</p><?php endif; ?>
@@ -131,10 +131,11 @@ portalStart('Cobros recurrentes');
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
 <p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.</p>
 <section class="collections-stats" aria-label="Resumen de la cartera">
+    <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['deuda'], $currency)) ?></strong><span>Total General del Cliente</span></div></article>
     <?php if ($currency === 'PEN'): ?>
-        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Saldo Neto a Pagar</span></div></article>
+        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Deuda Total por Cobrar</span></div></article>
     <?php endif; ?>
-    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor'] as $key => $label): ?>
+    <?php foreach (['vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor / Abono'] as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
 </section>

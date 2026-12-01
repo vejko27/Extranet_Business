@@ -72,7 +72,7 @@ portalStart('Cobranzas');
     <p class="muted">Deudas: vencimiento (columna D), o emisión si falta. Saldos a favor y documentos sin saldo: emisión. El mes solo se utiliza para el período mensual.</p>
 </section>
 <?php if ($load === null): ?>
-    <p class="collections-notice">Todavía no hay datos. Sube un reporte en <a href="cobros-recurrentes.php">Cobros recurrentes</a>.</p>
+    <p class="collections-notice">Todavía no hay datos. Sube un reporte en <a href="cobros-recurrentes.php">Clientes por Cobrar</a>.</p>
 <?php else: ?>
 <p class="collections-notice" role="status">Período: <?= e($periodLabel) ?>. Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>, cargado el <?= e($load['creado_en']) ?>. Los saldos corresponden a esa carga; el estado de vencimiento se calcula a la fecha actual.</p>
 <section class="collections-stats" aria-label="Indicadores de cobranza">
