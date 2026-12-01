@@ -50,6 +50,16 @@ function instalarEsquemaPersonal(PDO $db): void
         $db->exec('ALTER TABLE personal_documentos ADD COLUMN vencimiento DATE NULL DEFAULT NULL');
     }
     $db->exec(
+        "CREATE TABLE IF NOT EXISTS personal_documentos_checklist (
+            personal_id INT UNSIGNED NOT NULL,
+            documento VARCHAR(40) NOT NULL,
+            recibido TINYINT(1) NOT NULL DEFAULT 0,
+            vencimiento DATE NULL DEFAULT NULL,
+            PRIMARY KEY (personal_id, documento),
+            FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $db->exec(
         "CREATE TABLE IF NOT EXISTS entrega_boletas (
             personal_id INT UNSIGNED NOT NULL,
             anio SMALLINT UNSIGNED NOT NULL,

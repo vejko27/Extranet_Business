@@ -164,6 +164,8 @@ th { color: #536a73; }
 .personal-document-edit { margin-top: 10px; }
 .personal-document-edit summary { color: #006d88; cursor: pointer; }
 .personal-document-edit .personal-search { margin-top: 10px; }
+.document-preview { display: inline-flex; align-items: center; gap: 6px; }
+.document-preview-icon { width: 18px; height: 18px; flex: none; }
 .contracts-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
 .contracts-summary > div { display: flex; min-height: 60px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px; border: 1px solid #718096; text-align: center; font-size: 12px; }
 .contracts-summary-title { color: #172f39; background: #ffc107; font-weight: 700; text-transform: uppercase; }
@@ -182,7 +184,8 @@ th { color: #536a73; }
 .contracts-table-colored .contracts-row-vigente { background: #dcfce7; }
 .contracts-table-colored .contracts-row-por-vencer { background: #fef9c3; }
 .contracts-table-colored .contracts-row-vencido { background: #fee2e2; }
-.contracts-table-colored .contracts-row-pendiente, .contracts-table-colored .contracts-row-sin-contrato { background: #f1f5f9; }
+.contracts-table-colored .contracts-row-pendiente, .contracts-table-colored .contracts-row-sin-contrato,
+.contracts-table-colored .contracts-row-no-recibido, .contracts-table-colored .contracts-row-no-vence { background: #f1f5f9; }
 .documents-person { margin-top: 16px; }
 .documents-person-heading { display: none; }
 .documents-person .table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; }
