@@ -34,6 +34,7 @@ function portalStart(string $title): void
     $canViewPersonal = puede('Recursos Humanos', 'ver');
     $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
     $canViewPayslips = puede('Entrega de boletas', 'ver');
+    $canViewCollections = puede('Cobranzas', 'ver');
     $canViewManuals = puede('Manuales y procedimientos', 'ver');
     $canManageManuals = $canViewManuals && (puede('Manuales y procedimientos', 'crear')
         || puede('Manuales y procedimientos', 'editar') || puede('Manuales y procedimientos', 'eliminar'));
@@ -112,6 +113,19 @@ function portalStart(string $title): void
                     </div>
                 </details>
             <?php endif; ?>
+            <?php if ($canViewCollections): ?>
+                <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php'], true) ? ' open' : '' ?>>
+                    <summary class="sidebar-link sidebar-group-heading" aria-label="Cobranzas">
+                        <span class="sidebar-icon" aria-hidden="true">C</span>
+                        <span class="sidebar-label">Cobranzas</span>
+                        <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="sidebar-submenu">
+                        <?php sidebarLink('cobranzas.php', 'Dashboard', 'D', $page === 'cobranzas.php'); ?>
+                        <?php sidebarLink('cobros-recurrentes.php', 'Cobros recurrentes', 'R', $page === 'cobros-recurrentes.php'); ?>
+                    </div>
+                </details>
+            <?php endif; ?>
             <?php if ($canViewManuals): ?>
                 <details class="sidebar-group"<?= $page === 'manuales.php' ? ' open' : '' ?>>
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Procedimientos y Manuales">
@@ -176,7 +190,7 @@ function portalStart(string $title): void
         </form>
     </aside>
     <div class="portal-content">
-        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php'): ?>
+        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php'): ?>
         <header class="portal-header">
             <?php portalBrand(); ?>
             <div class="portal-heading">
@@ -185,7 +199,7 @@ function portalStart(string $title): void
             </div>
         </header>
         <?php endif; ?>
-        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php'], true) ? ' class="clients-main"' : ''))) ?>>
+        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php'], true) ? ' class="clients-main"' : ''))) ?>>
     <?php
 }
 

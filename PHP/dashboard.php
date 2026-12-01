@@ -12,6 +12,7 @@ $canViewManuals = puede('Manuales y procedimientos', 'ver');
 $canViewPersonal = puede('Recursos Humanos', 'ver');
 $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
 $canViewPayslips = puede('Entrega de boletas', 'ver');
+$canViewCollections = puede('Cobranzas', 'ver');
 $isAdmin = (int) $_SESSION['rol_id'] === 1;
 
 portalStart('Inicio');
@@ -24,7 +25,7 @@ portalStart('Inicio');
     </div>
 </div>
 
-<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $isAdmin): ?>
+<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $canViewCollections || $isAdmin): ?>
 <section class="dashboard-section" aria-label="Accesos rápidos">
     <div class="dashboard-grid">
         <?php if ($canViewClients): ?>
@@ -37,6 +38,12 @@ portalStart('Inicio');
             <a class="dashboard-card" href="basc-comercial.php">
                 <strong>BASC - Comercial</strong>
                 <span>Consulta los clientes homologados.</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($canViewCollections): ?>
+            <a class="dashboard-card" href="cobranzas.php">
+                <strong>Cobranzas</strong>
+                <span>Consulta el tablero de cobranzas.</span>
             </a>
         <?php endif; ?>
         <?php if ($canViewManuals): ?>

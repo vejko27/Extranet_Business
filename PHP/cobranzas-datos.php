@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+
+function cargasCobranzas(PDO $db): array
+{
+    return $db->query('SELECT id, archivo, desde, hasta, registros, creado_en FROM cobranzas_importaciones ORDER BY id DESC')->fetchAll();
+}
+
+function cargaCobranzas(array $loads, mixed $requested): ?array
+{
+    if ($requested === null) {
+        return $loads[0] ?? null;
+    }
+    if (!is_string($requested) || !ctype_digit($requested) || (int) $requested < 1) {
+        throw new InvalidArgumentException('Selecciona una carga válida.');
+    }
+    foreach ($loads as $load) {
+        if ((int) $load['id'] === (int) $requested) {
+            return $load;
+        }
+    }
+    throw new InvalidArgumentException('La carga seleccionada no existe.');
+}
+
+function dineroCobranzas(mixed $value, string $currency): string
+{
+    return ($currency === 'PEN' ? 'S/ ' : 'US$ ') . number_format((float) $value, 2, '.', ',');
+}
+
+function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null): array
+{
+    $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
+    $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
+    $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
+    $sql = "SELECT COUNT(*) AS documentos,
+        COALESCE(SUM($charge), 0) AS cargos,
+        COALESCE(SUM($credit), 0) AS abonos,
+        COALESCE(SUM(CASE WHEN $balance > 0 THEN $balance ELSE 0 END), 0) AS deuda,
+        COALESCE(SUM(CASE WHEN $balance < 0 THEN -$balance ELSE 0 END), 0) AS favor,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento < CURDATE() THEN $balance ELSE 0 END), 0) AS vencido,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento >= CURDATE() THEN $balance ELSE 0 END), 0) AS por_vencer,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento) BETWEEN 1 AND 30 THEN $balance ELSE 0 END), 0) AS atraso_1_30,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
+        FROM cobranzas_documentos WHERE importacion_id = ? AND ($charge <> 0 OR $credit <> 0 OR $balance <> 0)";
+    $params = [$loadId];
+    if ($start !== null && $end !== null) {
+        $sql .= ' AND vencimiento >= ? AND vencimiento < ?';
+        $params[] = $start;
+        $params[] = $end;
+    }
+    $statement = $db->prepare($sql);
+    $statement->execute($params);
+    return $statement->fetch();
+}
