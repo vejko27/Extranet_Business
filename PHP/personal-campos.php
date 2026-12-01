@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+$bankOptions = ['BBVA', 'BCP', 'Scotiabank'];
+
 $personalSections = [
     'Información del empleado' => [
         'nacimiento' => ['Fecha de nacimiento', 'date'],
@@ -21,15 +23,18 @@ $personalSections = [
         'email' => ['E-mail (correo electrónico)', 'email'],
     ],
     'Sede y datos bancarios' => [
-        'banco' => ['Nombre de banco', 'text'],
+        'banco' => ['Nombre de banco', 'select', $bankOptions],
         'cuenta_bancaria' => ['Número de cuenta bancaria', 'text'],
         'cci_bancaria' => ['CCI de cuenta bancaria', 'text'],
-        'banco_cts' => ['Nombre de banco de CTS', 'text'],
+        'banco_cts' => ['Nombre de banco de CTS', 'select', $bankOptions],
         'cuenta_cts' => ['Número de cuenta CTS', 'text'],
         'cci_cts' => ['CCI de cuenta CTS', 'text'],
     ],
     'Sistema de pensiones' => [
-        'regimen_pensionario' => ['Tipo de régimen pensionario', 'text'],
+        'regimen_pensionario' => ['Tipo de régimen pensionario', 'select', [
+            'SNP - ONP (DL 19990)', 'SNP (DL 20530)', 'INTEGRA', 'HORIZONTE',
+            'PROFUTURO', 'PRIMA', 'HABITAT', 'SIN RÉGIMEN PENSIONARIO',
+        ]],
         'cuspp' => ['CUSPP', 'text'],
     ],
     'Nivel educativo y profesión' => [
@@ -102,7 +107,24 @@ $personalSections = [
 
 $personalRepeats = [
     'contratos' => ['Contrato y período laboral', 'Contrato', [
-        'tipo' => ['Tipo de contrato', 'text'],
+        'tipo' => ['Tipo de contrato', 'select', [
+            '01 - a Plazo Indeterminado',
+            '02 - a Tiempo Parcial',
+            '03 - por Inicio o Incremento de Actividad',
+            '04 - por Necesidades del Mercado',
+            '05 - por Reconversión Empresarial',
+            '06 - Ocasional',
+            '07 - de Suplencia',
+            '08 - de Emergencia',
+            '09 - para Obra Determinada o Servicio Específico',
+            '10 - Intermitente',
+            '11 - de Temporada',
+            '12 - Trabajador de Exportación no Tradicional',
+            '13 - Trabajador de Extranjero',
+            '14 - Administrativo de Servicios',
+            '98 - Sujeto a Modalidad',
+            '99 - Otros',
+        ]],
         'inicio' => ['Inicio del contrato', 'date'],
         'fin' => ['Fin del contrato', 'date'],
         'inicio_periodo' => ['Inicio del período laboral', 'date'],

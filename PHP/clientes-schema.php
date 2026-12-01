@@ -13,6 +13,7 @@ function instalarEsquemaClientes(PDO $db): void
             acuerdo_seguridad VARCHAR(16) NOT NULL DEFAULT '',
             ddjj VARCHAR(16) NOT NULL DEFAULT '',
             estado VARCHAR(16) NOT NULL DEFAULT '',
+            motivo_pendiente VARCHAR(500) NOT NULL DEFAULT '',
             archivado TINYINT(1) NOT NULL DEFAULT 0,
             fecha_registro DATETIME NULL DEFAULT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
@@ -28,6 +29,10 @@ function instalarEsquemaClientes(PDO $db): void
     $statement->execute(['clientes', 'fecha_registro']);
     if ((int) $statement->fetchColumn() === 0) {
         $db->exec('ALTER TABLE clientes ADD COLUMN fecha_registro DATETIME NULL DEFAULT NULL');
+    }
+    $statement->execute(['clientes', 'motivo_pendiente']);
+    if ((int) $statement->fetchColumn() === 0) {
+        $db->exec("ALTER TABLE clientes ADD COLUMN motivo_pendiente VARCHAR(500) NOT NULL DEFAULT ''");
     }
     $db->exec(
         "CREATE TABLE IF NOT EXISTS basc_matriz_clientes (

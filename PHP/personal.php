@@ -27,7 +27,7 @@ $coreFields = [
     'celular' => ['Celular', 'text', 40],
 ];
 
-function personalValue(mixed $value, array $field): string
+function personalValue(mixed $value, array $field, ?string $existingValue = null): string
 {
     if (!is_string($value)) {
         throw new InvalidArgumentException('Revisa los valores ingresados.');
@@ -53,13 +53,14 @@ function personalValue(mixed $value, array $field): string
     if ($value !== '' && $type === 'boolean' && !in_array($value, ['Sí', 'No'], true)) {
         throw new InvalidArgumentException('Revisa el campo «' . $field[0] . '».');
     }
-    if ($value !== '' && $type === 'select' && !in_array($value, $field[2], true)) {
+    if ($value !== '' && $type === 'select' && !in_array($value, $field[2], true)
+        && ($existingValue === null || $value !== trim($existingValue))) {
         throw new InvalidArgumentException('Revisa el campo «' . $field[0] . '».');
     }
     return $value;
 }
 
-function personalInput(string $name, array $field, string $value, bool $readOnly, bool $required = false): void
+function personalInput(string $name, array $field, string $value, bool $readOnly, bool $required = false, ?string $existingValue = null): void
 {
     $type = $field[1];
     $disabled = $readOnly ? ' disabled' : '';
@@ -70,6 +71,10 @@ function personalInput(string $name, array $field, string $value, bool $readOnly
         echo '<select name="' . e($name) . '"' . $disabled . $requiredAttr . '><option value="">— Seleccionar —</option>';
         foreach ($options as $option) {
             echo '<option value="' . e($option) . '"' . ($value === $option ? ' selected' : '') . '>' . e($option) . '</option>';
+        }
+        $existingValue = $existingValue === null ? '' : trim($existingValue);
+        if ($existingValue !== '' && !in_array($existingValue, $options, true)) {
+            echo '<option value="' . e($existingValue) . '"' . (trim($value) === $existingValue ? ' selected' : '') . '>' . e($existingValue) . ' (existente)</option>';
         }
         echo '</select>';
     } elseif ($type === 'textarea') {
@@ -83,19 +88,46 @@ function personalInput(string $name, array $field, string $value, bool $readOnly
     echo '</label>';
 }
 
-function personalRepeat(string $key, int|string $index, array $fields, array $values, bool $readOnly, string $label): void
+function personalRepeat(string $key, int|string $index, array $fields, array $values, bool $readOnly, string $label, array $existingContracts = []): void
 {
     echo '<div class="personal-repeat"><div class="personal-repeat-heading"><strong>' . e($label) . '</strong>';
     if (!$readOnly) {
         echo '<button type="button" class="button personal-remove" hidden>Quitar</button>';
     }
     echo '</div><div class="personal-grid">';
+    $origin = $key === 'contratos' && is_string($values['_origen'] ?? null) ? $values['_origen'] : '';
+    if ($key === 'contratos' && !$readOnly) {
+        echo '<input type="hidden" name="' . e($key . '[' . $index . '][_origen]') . '" value="' . e($origin) . '">';
+    }
     foreach ($fields as $fieldKey => $field) {
-        personalInput($key . '[' . $index . '][' . $fieldKey . ']', $field, (string) ($values[$fieldKey] ?? ''), $readOnly);
+        $existingValue = $key === 'contratos' && $fieldKey === 'tipo'
+            ? personalOriginalContractType($existingContracts, $origin) : null;
+        personalInput($key . '[' . $index . '][' . $fieldKey . ']', $field, (string) ($values[$fieldKey] ?? ''), $readOnly, false, $existingValue);
     }
     echo '</div></div>';
 }
 
+function personalOriginalContractType(array $contracts, mixed $origin): ?string
+{
+    if (!is_string($origin) || !ctype_digit($origin)) {
+        return null;
+    }
+    $value = $contracts[(int) $origin]['tipo'] ?? null;
+    return is_string($value) ? $value : null;
+}
+
+function personalStoredData(string $json): array
+{
+    $stored = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($stored) || !is_array($stored['campos'] ?? null) || !is_array($stored['repetidos'] ?? null)) {
+        throw new RuntimeException('Los datos de la ficha no tienen el formato esperado.');
+    }
+    return $stored;
+}
+
+$catalogFields = ['banco', 'banco_cts', 'regimen_pensionario'];
+$existingData = [];
+$existingContracts = [];
 $idValue = $_GET['id'] ?? $_POST['id'] ?? '';
 $id = is_string($idValue) && ctype_digit($idValue) ? (int) $idValue : 0;
 $mode = is_string($_GET['modo'] ?? null) ? $_GET['modo'] : '';
@@ -149,6 +181,20 @@ try {
         $showForm = true;
         $readOnly = false;
         $record = [];
+        if ($id > 0) {
+            $statement = $db->prepare('SELECT datos FROM personal WHERE id = ? AND archivado = 0');
+            $statement->execute([$id]);
+            $storedJson = $statement->fetchColumn();
+            if ($storedJson === false) {
+                throw new InvalidArgumentException('La ficha no existe o está archivada.');
+            }
+            $stored = personalStoredData($storedJson);
+            $existingData = $stored['campos'];
+            $existingContracts = $stored['repetidos']['contratos'] ?? [];
+            if (!is_array($existingContracts)) {
+                throw new RuntimeException('Los contratos no tienen el formato esperado.');
+            }
+        }
         foreach ($coreFields as $key => $field) {
             $record[$key] = is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
         }
@@ -174,10 +220,11 @@ try {
         }
         foreach ($personalSections as $fields) {
             foreach ($fields as $key => $field) {
-                $data[$key] = personalValue($_POST[$key] ?? '', $field);
+                $existingValue = in_array($key, $catalogFields, true) && is_string($existingData[$key] ?? null)
+                    ? $existingData[$key] : null;
+                $data[$key] = personalValue($_POST[$key] ?? '', $field, $existingValue);
             }
         }
-        $repeats = [];
         foreach ($personalRepeats as $key => $definition) {
             $items = $_POST[$key] ?? [];
             if (!is_array($items) || count($items) > 50) {
@@ -189,14 +236,15 @@ try {
                 }
                 $clean = [];
                 foreach ($definition[2] as $fieldKey => $field) {
-                    $clean[$fieldKey] = personalValue($item[$fieldKey] ?? '', $field);
+                    $existingValue = $key === 'contratos' && $fieldKey === 'tipo'
+                        ? personalOriginalContractType($existingContracts, $item['_origen'] ?? null) : null;
+                    $clean[$fieldKey] = personalValue($item[$fieldKey] ?? '', $field, $existingValue);
                 }
                 if (implode('', $clean) !== '') {
                     $validatedRepeats[$key][] = $clean;
                 }
             }
         }
-        $repeats = $validatedRepeats;
         if ($record['apellido_paterno'] === '' || $record['nombres'] === ''
             || ($record['dni'] === '' && $record['carnet_extranjeria'] === '' && $record['pasaporte'] === '')
         ) {
@@ -206,15 +254,34 @@ try {
         if (($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $photo = personalArchivo($_FILES['foto'], 5 * 1024 * 1024, false);
         }
-        $json = json_encode(['campos' => $data, 'repetidos' => $repeats], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $json = json_encode(['campos' => $data, 'repetidos' => $validatedRepeats], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $values = array_values($record);
         $values[8] = $values[8] === '' ? null : $values[8];
         $db->beginTransaction();
         if ($id > 0) {
-            $statement = $db->prepare('SELECT id FROM personal WHERE id = ? AND archivado = 0 FOR UPDATE');
+            $statement = $db->prepare('SELECT datos FROM personal WHERE id = ? AND archivado = 0 FOR UPDATE');
             $statement->execute([$id]);
-            if (!$statement->fetch()) {
+            $storedJson = $statement->fetchColumn();
+            if ($storedJson === false) {
                 throw new InvalidArgumentException('La ficha no existe o está archivada.');
+            }
+            $stored = personalStoredData($storedJson);
+            $existingData = $stored['campos'];
+            $existingContracts = $stored['repetidos']['contratos'] ?? [];
+            if (!is_array($existingContracts)) {
+                throw new RuntimeException('Los contratos no tienen el formato esperado.');
+            }
+            foreach ($personalSections as $fields) {
+                foreach ($fields as $key => $field) {
+                    if (in_array($key, $catalogFields, true)) {
+                        $existingValue = is_string($existingData[$key] ?? null) ? $existingData[$key] : null;
+                        personalValue($data[$key], $field, $existingValue);
+                    }
+                }
+                foreach ($_POST['contratos'] ?? [] as $item) {
+                    $existingValue = personalOriginalContractType($existingContracts, $item['_origen'] ?? null);
+                    personalValue($item['tipo'] ?? '', $personalRepeats['contratos'][2]['tipo'], $existingValue);
+                }
             }
             $statement = $db->prepare('UPDATE personal SET apellido_paterno=?, apellido_materno=?, nombres=?, dni=?, carnet_extranjeria=?, pasaporte=?, puesto=?, sede=?, ingreso=?, celular=?, datos=? WHERE id=?');
             $statement->execute([...$values, $json, $id]);
@@ -244,12 +311,20 @@ try {
             http_response_code(404);
             exit('Ficha no encontrada.');
         }
-        $stored = json_decode($record['datos'], true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($stored) || !is_array($stored['campos'] ?? null) || !is_array($stored['repetidos'] ?? null)) {
-            throw new RuntimeException('Los datos de la ficha no tienen el formato esperado.');
-        }
+        $stored = personalStoredData($record['datos']);
         $data = $stored['campos'];
+        $existingData = $data;
         $repeats = $stored['repetidos'];
+        $existingContracts = $repeats['contratos'] ?? [];
+        if (!is_array($existingContracts)) {
+            throw new RuntimeException('Los contratos no tienen el formato esperado.');
+        }
+        foreach ($existingContracts as $index => $contract) {
+            if (!is_array($contract)) {
+                throw new RuntimeException('Un contrato no tiene el formato esperado.');
+            }
+            $repeats['contratos'][$index]['_origen'] = (string) $index;
+        }
         $showForm = true;
         $readOnly = $mode !== 'editar' || !$canEdit || (int) $record['archivado'] === 1;
     } elseif ($mode === 'crear') {
@@ -365,12 +440,15 @@ portalStart('Recursos Humanos');
     <?php foreach ($personalSections as $section => $fields): ?>
         <?php if ($section === 'Información del empleado') continue; ?>
         <section class="card personal-card"><h2><?= e($section) ?></h2><div class="personal-grid">
-            <?php foreach ($fields as $key => $field): personalInput($key, $field, (string) ($data[$key] ?? ''), $readOnly); endforeach; ?>
+            <?php foreach ($fields as $key => $field):
+                $existingValue = in_array($key, $catalogFields, true) && is_string($existingData[$key] ?? null) ? $existingData[$key] : null;
+                personalInput($key, $field, (string) ($data[$key] ?? ''), $readOnly, false, $existingValue);
+            endforeach; ?>
         </div></section>
     <?php endforeach; ?>
     <?php foreach ($personalRepeats as $key => $definition): ?>
         <section class="card personal-card"><h2><?= e($definition[0]) ?></h2><div class="personal-repeat-list" data-repeat="<?= e($key) ?>">
-            <?php foreach (($repeats[$key] ?? [[]]) as $index => $values): personalRepeat($key, $index, $definition[2], $values, $readOnly, $definition[1]); endforeach; ?>
+            <?php foreach (($repeats[$key] ?? [[]]) as $index => $values): personalRepeat($key, $index, $definition[2], $values, $readOnly, $definition[1], $existingContracts); endforeach; ?>
         </div>
         <?php if (!$readOnly): ?>
             <template id="template-<?= e($key) ?>"><?php personalRepeat($key, '__INDEX__', $definition[2], [], false, $definition[1]); ?></template>

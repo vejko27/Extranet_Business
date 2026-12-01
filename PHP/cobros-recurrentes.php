@@ -49,10 +49,12 @@ try {
 $currency = $_GET['moneda'] ?? 'PEN';
 $search = $_GET['buscar'] ?? '';
 $state = $_GET['estado'] ?? 'todos';
+$year = $_GET['anio'] ?? 'todos';
 $pageValue = $_GET['pagina'] ?? '1';
 if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
     || !is_string($search) || mb_strlen($search) > 100
-    || !is_string($state) || !in_array($state, ['todos', 'vencido', 'por_vencer', 'favor'], true)
+    || !is_string($state) || !in_array($state, ['todos', 'vencido', 'por_vencer', 'sin_vencimiento', 'favor'], true)
+    || !is_string($year) || ($year !== 'todos' && (preg_match('/\A[0-9]{4}\z/', $year) !== 1 || (int) $year < 1000))
     || !is_string($pageValue) || !ctype_digit($pageValue) || (int) $pageValue < 1 || (int) $pageValue > 10000
 ) {
     http_response_code(400);
@@ -64,12 +66,24 @@ unset($_SESSION['cobranzas_importada']);
 $rows = [];
 $count = 0;
 $summary = null;
+$years = [];
 if ($load !== null) {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
     $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
     $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
     $where = "importacion_id = :load AND ($balance <> 0 OR $charge <> 0 OR $credit <> 0)";
     $params = [':load' => (int) $load['id']];
+    $start = $year === 'todos' ? null : $year . '-01-01';
+    $end = $year === 'todos' || $year === '9999' ? null : sprintf('%04d-01-01', (int) $year + 1);
+    if ($start !== null) {
+        $periodDate = fechaPeriodoCobranzas($currency);
+        $where .= " AND ($periodDate) >= :start";
+        $params[':start'] = $start;
+        if ($end !== null) {
+            $where .= " AND ($periodDate) < :end";
+            $params[':end'] = $end;
+        }
+    }
     if (trim($search) !== '') {
         $where .= ' AND (cliente_nombre LIKE :name OR cliente_codigo LIKE :code OR documento LIKE :doc OR orden LIKE :ord)';
         foreach ([':name', ':code', ':doc', ':ord'] as $key) {
@@ -77,19 +91,26 @@ if ($load !== null) {
         }
     }
     if ($state === 'vencido') {
-        $where .= " AND $balance > 0 AND vencimiento < CURDATE()";
+        $where .= " AND $balance > 0 AND vencimiento_documento < CURDATE()";
     } elseif ($state === 'por_vencer') {
-        $where .= " AND $balance > 0 AND vencimiento >= CURDATE()";
+        $where .= " AND $balance > 0 AND vencimiento_documento >= CURDATE()";
+    } elseif ($state === 'sin_vencimiento') {
+        $where .= " AND $balance > 0 AND vencimiento_documento IS NULL";
     } elseif ($state === 'favor') {
         $where .= " AND $balance < 0";
     }
     try {
-        $summary = resumenCobranzas($db, (int) $load['id'], $currency);
+        $years = aniosCobranzas($db, (int) $load['id'], $currency);
+        if ($year !== 'todos' && !in_array((int) $year, $years, true)) {
+            $years[] = (int) $year;
+            rsort($years, SORT_NUMERIC);
+        }
+        $summary = resumenCobranzas($db, (int) $load['id'], $currency, $start, $end);
         $statement = $db->prepare("SELECT COUNT(*) FROM cobranzas_documentos WHERE $where");
         $statement->execute($params);
         $count = (int) $statement->fetchColumn();
         $offset = ($pageNumber - 1) * 50;
-        $statement = $db->prepare("SELECT *, DATEDIFF(CURDATE(), vencimiento) AS dias_vencidos FROM cobranzas_documentos WHERE $where ORDER BY vencimiento, id LIMIT 50 OFFSET $offset");
+        $statement = $db->prepare("SELECT *, DATEDIFF(CURDATE(), vencimiento_documento) AS dias_vencidos FROM cobranzas_documentos WHERE $where ORDER BY vencimiento_documento IS NULL, vencimiento_documento, id LIMIT 50 OFFSET $offset");
         $statement->execute($params);
         $rows = $statement->fetchAll();
     } catch (PDOException $exception) {
@@ -121,19 +142,24 @@ portalStart('Cobros recurrentes');
 <?php if ($load === null): ?>
     <p class="collections-notice">Aún no hay una cartera importada.</p>
 <?php else: ?>
-<p class="collections-notice">Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>; cargado el <?= e($load['creado_en']) ?>. Los vencimientos se calculan a la fecha actual sobre los saldos de esta carga; la cartera puede haber cambiado desde la exportación.</p>
+<p class="collections-notice">Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>; cargado el <?= e($load['creado_en']) ?>. Los vencimientos se calculan con la columna D a la fecha actual sobre los saldos de esta carga; la cartera puede haber cambiado desde la exportación.</p>
 <form method="get" class="card recurring-filters recurring-search">
     <label>Carga
         <select name="carga"><?php foreach ($loads as $item): ?><option value="<?= (int) $item['id'] ?>"<?= (int) $item['id'] === (int) $load['id'] ? ' selected' : '' ?>><?= e($item['creado_en'] . ' — ' . $item['archivo']) ?></option><?php endforeach; ?></select>
     </label>
     <label>Moneda <select name="moneda"><option value="PEN"<?= $currency === 'PEN' ? ' selected' : '' ?>>Soles</option><option value="USD"<?= $currency === 'USD' ? ' selected' : '' ?>>Dólares</option></select></label>
+    <label>Año <select name="anio"><option value="todos">Todos</option><?php foreach ($years as $optionYear): ?><option value="<?= $optionYear ?>"<?= $year === (string) $optionYear ? ' selected' : '' ?>><?= $optionYear ?></option><?php endforeach; ?></select></label>
     <label>Buscar cliente, código, documento u orden <input type="search" name="buscar" value="<?= e($search) ?>" maxlength="100"></label>
-    <label>Estado <select name="estado"><option value="todos">Todos</option><option value="vencido"<?= $state === 'vencido' ? ' selected' : '' ?>>Vencidos</option><option value="por_vencer"<?= $state === 'por_vencer' ? ' selected' : '' ?>>Por vencer</option><option value="favor"<?= $state === 'favor' ? ' selected' : '' ?>>Saldos a favor</option></select></label>
+    <label>Estado <select name="estado"><option value="todos">Todos</option><option value="vencido"<?= $state === 'vencido' ? ' selected' : '' ?>>Vencidos</option><option value="por_vencer"<?= $state === 'por_vencer' ? ' selected' : '' ?>>Por vencer</option><option value="sin_vencimiento"<?= $state === 'sin_vencimiento' ? ' selected' : '' ?>>Sin vencimiento</option><option value="favor"<?= $state === 'favor' ? ' selected' : '' ?>>Saldos a favor</option></select></label>
     <button type="submit">Consultar</button>
 </form>
-<p class="collections-notice">Resumen de toda la carga seleccionada, sin aplicar la búsqueda ni el estado.</p>
+<p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
+<p class="collections-notice">Resumen de la carga<?= $year === 'todos' ? ' completa' : ' para el año ' . e($year) ?>, sin aplicar la búsqueda ni el estado.</p>
 <section class="collections-stats" aria-label="Resumen de la cartera">
-    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'Por vencer', 'favor' => 'Saldos a favor'] as $key => $label): ?>
+    <?php if ($currency === 'PEN'): ?>
+        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Saldo neto (columna S)</span></div></article>
+    <?php endif; ?>
+    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor'] as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
 </section>
@@ -142,21 +168,21 @@ portalStart('Cobros recurrentes');
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas.</p>
     <div class="table-wrap" role="region" aria-label="Listado de documentos" tabindex="0">
         <table class="recurring-table">
-            <thead><tr><th>Cliente / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento cobranza</th><th>Estado</th><th>Cargo</th><th>Abono</th><th>Saldo</th><th>Referencia</th></tr></thead>
+            <thead><tr><th>Cliente / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><th>Referencia</th></tr></thead>
             <tbody><?php foreach ($rows as $item):
                 $amount = (float) $item[$balance];
-                $status = $amount < 0 ? 'Saldo a favor' : ($amount == 0 ? 'Sin saldo' : ((int) $item['dias_vencidos'] > 0 ? 'Vencido ' . (int) $item['dias_vencidos'] . ' días' : ((int) $item['dias_vencidos'] === 0 ? 'Vence hoy' : 'Por vencer')));
+                $status = $amount < 0 ? 'Saldo a favor' : ($amount == 0 ? 'Sin saldo' : ($item['vencimiento_documento'] === null ? 'Sin vencimiento' : ((int) $item['dias_vencidos'] > 0 ? 'Vencido ' . (int) $item['dias_vencidos'] . ' días' : ((int) $item['dias_vencidos'] === 0 ? 'Vence hoy' : 'Por vencer'))));
             ?><tr>
                 <td><?= e($item['cliente_nombre']) ?><br><small><?= e($item['cliente_codigo']) ?></small></td>
                 <td><?= e($item['documento']) ?><br><small><?= e($item['orden']) ?></small></td>
-                <td><?= e($item['emision']) ?></td><td><?= e($item['vencimiento']) ?></td><td><?= e($status) ?></td>
+                <td><?= e($item['emision']) ?></td><td><?= $item['vencimiento_documento'] === null ? '—' : e($item['vencimiento_documento']) ?></td><td><?= e($status) ?></td>
                 <td><?= e(dineroCobranzas($item[$charge], $currency)) ?></td><td><?= e(dineroCobranzas($item[$credit], $currency)) ?></td><td><?= e(dineroCobranzas($amount, $currency)) ?></td>
                 <td><?= e($item['referencia']) ?></td>
             </tr><?php endforeach; ?></tbody>
         </table>
     </div>
     <?php if (!$rows): ?><p class="recurring-empty">No se encontraron documentos para estos filtros.</p><?php endif; ?>
-    <?php $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'buscar' => $search, 'estado' => $state]; ?>
+    <?php $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'anio' => $year, 'buscar' => $search, 'estado' => $state]; ?>
     <div class="recurring-pagination">
         <?php if ($pageNumber > 1): ?><a href="?<?= e(http_build_query($baseQuery + ['pagina' => $pageNumber - 1])) ?>">Anterior</a><?php endif; ?>
         <span>Página <?= $pageNumber ?></span>

@@ -48,6 +48,8 @@ if (portalShell && sidebarToggle) {
     const clientsSearchForm = document.getElementById("clients-search-form");
     const clientsSearchInput = document.getElementById("clients-search-input");
     const clientsSearchYear = document.getElementById("clients-search-year");
+    const clientsSearchState = document.getElementById("clients-search-state");
+    const clientsSearchClassification = document.getElementById("clients-search-classification");
     const clientsSearchStatus = document.getElementById("clients-search-status");
     const clientsTable = document.getElementById("clients-active-table");
 
@@ -57,15 +59,21 @@ if (portalShell && sidebarToggle) {
             element: row,
             fields: [row.dataset.name, row.dataset.ruc, row.dataset.certificate].map(normalizeSearch),
             year: row.dataset.year,
+            state: row.dataset.state,
+            classification: row.dataset.classification,
         }));
 
         const filterClients = () => {
             const query = normalizeSearch(clientsSearchInput.value);
             const selectedYear = clientsSearchYear.value;
+            const selectedState = clientsSearchState ? clientsSearchState.value : "";
+            const selectedClassification = clientsSearchClassification ? clientsSearchClassification.value : "";
             let matches = 0;
-            rows.forEach(({ element, fields, year }) => {
+            rows.forEach(({ element, fields, year, state, classification }) => {
                 const yearMatches = selectedYear === "" || (selectedYear === "sin_fecha" ? year === "" : year === selectedYear);
-                const visible = yearMatches && fields.some((field) => field.includes(query));
+                const visible = yearMatches && (selectedState === "" || state === selectedState)
+                    && (selectedClassification === "" || classification === selectedClassification)
+                    && fields.some((field) => field.includes(query));
                 element.hidden = !visible;
                 if (visible) matches += 1;
             });
@@ -76,6 +84,8 @@ if (portalShell && sidebarToggle) {
 
         clientsSearchInput.addEventListener("input", filterClients);
         clientsSearchYear.addEventListener("change", filterClients);
+        if (clientsSearchState) clientsSearchState.addEventListener("change", filterClients);
+        if (clientsSearchClassification) clientsSearchClassification.addEventListener("change", filterClients);
         clientsSearchForm.addEventListener("submit", (event) => {
             event.preventDefault();
             filterClients();

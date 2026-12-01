@@ -5,13 +5,15 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 exigirPermiso('Clientes', 'ver');
 require __DIR__ . '/clientes-comunes.php';
+require __DIR__ . '/basc-criticidad.php';
 
 $canCreate = puede('Clientes', 'crear');
 $canEdit = puede('Clientes', 'editar');
 $canArchive = puede('Clientes', 'eliminar');
+$canViewClassification = puede('BASC Comercial', 'ver');
 $values = [
     'razon_social' => '', 'ruc' => '', 'tipo' => '', 'certificado' => '',
-    'acuerdo_seguridad' => '', 'ddjj' => '', 'estado' => '',
+    'acuerdo_seguridad' => '', 'ddjj' => '', 'estado' => '', 'motivo_pendiente' => '',
 ];
 $notice = $_SESSION['clientes_notice'] ?? '';
 unset($_SESSION['clientes_notice']);
@@ -75,19 +77,23 @@ try {
             || !array_key_exists($values['acuerdo_seguridad'], $answers)
             || !array_key_exists($values['ddjj'], $answers)
             || !array_key_exists($values['estado'], $statuses)
+            || mb_strlen($values['motivo_pendiente']) > 500
+            || (!array_key_exists($values['motivo_pendiente'], $pendingReasons)
+                && (!$editing || $values['motivo_pendiente'] !== $editing['motivo_pendiente']))
+            || ($values['estado'] === 'pendiente' && $values['motivo_pendiente'] === '')
         ) {
-            $error = 'Revisa la razón social y los datos seleccionados del cliente.';
+            $error = 'Revisa los datos del cliente. Selecciona un motivo válido si la homologación está pendiente.';
         } elseif ($action === 'crear') {
             $statement = $db->prepare(
-                'INSERT INTO clientes (razon_social, ruc, tipo, certificado, acuerdo_seguridad, ddjj, estado, fecha_registro)
-                 VALUES (:razon_social, :ruc, :tipo, :certificado, :acuerdo_seguridad, :ddjj, :estado, CURRENT_TIMESTAMP)'
+                'INSERT INTO clientes (razon_social, ruc, tipo, certificado, acuerdo_seguridad, ddjj, estado, motivo_pendiente, fecha_registro)
+                 VALUES (:razon_social, :ruc, :tipo, :certificado, :acuerdo_seguridad, :ddjj, :estado, :motivo_pendiente, CURRENT_TIMESTAMP)'
             );
             $statement->execute($values);
         } else {
             $statement = $db->prepare(
                 'UPDATE clientes SET razon_social = :razon_social, ruc = :ruc, tipo = :tipo,
                  certificado = :certificado, acuerdo_seguridad = :acuerdo_seguridad,
-                 ddjj = :ddjj, estado = :estado WHERE id = :id AND archivado = 0'
+                 ddjj = :ddjj, estado = :estado, motivo_pendiente = :motivo_pendiente WHERE id = :id AND archivado = 0'
             );
             $statement->execute($values + ['id' => $id]);
             if ($statement->rowCount() === 0) {
@@ -121,7 +127,11 @@ try {
             $values[$key] = $editing[$key];
         }
     }
-    $clients = $db->query('SELECT * FROM clientes WHERE archivado = 0 ORDER BY razon_social, id')->fetchAll();
+    $clientQuery = $canViewClassification
+        ? 'SELECT c.*, m.cadena_suministro, m.contacto_mercaderia, m.menos_dos_anos, m.sin_certificacion, m.sin_historial
+           FROM clientes c LEFT JOIN basc_matriz_clientes m ON m.cliente_id = c.id WHERE c.archivado = 0 ORDER BY c.razon_social, c.id'
+        : 'SELECT c.* FROM clientes c WHERE c.archivado = 0 ORDER BY c.razon_social, c.id';
+    $clients = $db->query($clientQuery)->fetchAll();
     $archivedClients = $canArchive
         ? $db->query('SELECT id, razon_social, ruc FROM clientes WHERE archivado = 1 ORDER BY razon_social, id')->fetchAll()
         : [];
@@ -191,12 +201,22 @@ portalStart('Clientes');
                     <?php endforeach; ?>
                 </select>
             </label>
+            <label>Motivo de homologación pendiente
+                <select name="motivo_pendiente">
+                    <?php foreach ($pendingReasons as $key => $label): ?>
+                        <option value="<?= e($key) ?>" <?= $values['motivo_pendiente'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                    <?php if ($editing && !array_key_exists($editing['motivo_pendiente'], $pendingReasons)): ?>
+                        <option value="<?= e($editing['motivo_pendiente']) ?>" <?= $values['motivo_pendiente'] === $editing['motivo_pendiente'] ? 'selected' : '' ?>><?= e($editing['motivo_pendiente']) ?> (existente)</option>
+                    <?php endif; ?>
+                </select>
+            </label>
         </div>
         <div class="clients-form-actions">
             <button type="submit"><?= $editing ? 'Guardar cambios' : 'Registrar cliente' ?></button>
             <?php if ($editing): ?><a class="button button-secondary" href="clientes.php">Cancelar edición</a><?php endif; ?>
         </div>
-        <p class="muted">Solo la razón social es obligatoria. El estado se selecciona manualmente.</p>
+        <p class="muted">La razón social es obligatoria. Si el estado es «Pendiente», indica también el motivo. El estado se selecciona manualmente.</p>
     </form>
 </section>
 <?php endif; ?>
@@ -204,6 +224,7 @@ portalStart('Clientes');
 <?php
 $listTitle = 'Clientes registrados';
 $emptyMessage = 'Aún no hay clientes registrados.';
+$clientFilters = true;
 require __DIR__ . '/clientes-listado.php';
 ?>
 <?php if ($canArchive): ?>

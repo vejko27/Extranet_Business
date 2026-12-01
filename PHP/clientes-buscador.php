@@ -23,6 +23,25 @@ rsort($years, SORT_NUMERIC);
             <?php foreach ($years as $year): ?><option value="<?= e($year) ?>"><?= e($year) ?></option><?php endforeach; ?>
             <option value="sin_fecha">Sin fecha</option>
         </select>
+        <?php if (!empty($clientFilters)): ?>
+        <label for="clients-search-state">Homologación:</label>
+        <select id="clients-search-state">
+            <option value="">Todos</option>
+            <option value="homologado">Homologado</option>
+            <option value="pendiente">No homologado (pendiente)</option>
+            <option value="sin_indicar">Sin indicar</option>
+        </select>
+        <?php if ($canViewClassification): ?>
+        <label for="clients-search-classification">Criticidad:</label>
+        <select id="clients-search-classification">
+            <option value="">Todas</option>
+            <option value="critico">Crítico</option>
+            <option value="no_critico">No crítico</option>
+            <option value="sin_clasificar">Sin clasificar</option>
+            <option value="no_evaluado">No evaluado</option>
+        </select>
+        <?php endif; ?>
+        <?php endif; ?>
         <label class="sr-only" for="clients-search-input">Buscar clientes</label>
         <input type="search" id="clients-search-input" placeholder="Buscar por razón social, RUC o certificado" autocomplete="off">
         <button type="submit" class="button-secondary">Buscar</button>

@@ -137,6 +137,7 @@ th { color: #536a73; }
 .clients-table th { background: #006d88; color: #fff; font-size: 12px; text-transform: uppercase; }
 .clients-table th, .clients-table td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; }
 .clients-table tbody tr:nth-child(even) { background: #f3f8fa; }
+.clients-pending-reason { display: block; margin-top: 6px; white-space: normal; overflow-wrap: anywhere; }
 .clients-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #edf2f4; color: #405962; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .clients-badge-positive { background: #dcfce7; color: #166534; }
 .clients-badge-negative { background: #fee2e2; color: #991b1b; }

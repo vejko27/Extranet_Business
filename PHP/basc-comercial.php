@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 exigirPermiso('BASC Comercial', 'ver');
+require __DIR__ . '/basc-criticidad.php';
 
 $canEdit = puede('BASC Comercial', 'editar');
 $canEditDocument = puede('BASC Documento', 'editar');
@@ -267,14 +268,7 @@ portalStart('BASC - Comercial');
             <tbody>
             <?php foreach ($clients as $index => $client): ?>
                 <?php
-                $score = 0;
-                $missing = false;
-                foreach (array_keys($questions) as $key) {
-                    $score += ($client[$key] ?? '') === 'si' ? 1 : 0;
-                    $missing = $missing || ($client[$key] ?? '') === '';
-                }
-                $classification = $score === 0 ? 'Sin clasificar' : ($score <= 2 ? 'NO CRÍTICO' : 'CRÍTICO');
-                $class = $score === 0 ? 'basc-unrated' : ($score <= 2 ? 'basc-not-critical' : 'basc-critical');
+                $classification = criticidadBasc($client);
                 ?>
                 <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>">
                     <td><?= $index + 1 ?></td>
@@ -284,8 +278,8 @@ portalStart('BASC - Comercial');
                     <?php foreach (array_keys($questions) as $key): ?>
                     <td><?= ($client[$key] ?? '') !== '' ? e($answers[$client[$key]] ?? $client[$key]) : '—' ?></td>
                     <?php endforeach; ?>
-                    <td class="basc-score"><?= $score ?></td>
-                    <td><span class="basc-classification <?= e($class) ?>"><?= e($classification) ?></span><?php if ($missing): ?><small class="basc-pending">Respuestas pendientes</small><?php endif; ?></td>
+                    <td class="basc-score"><?= $classification['score'] ?></td>
+                    <td><span class="basc-classification <?= e($classification['class']) ?>"><?= e($classification['label']) ?></span><?php if ($classification['missing']): ?><small class="basc-pending">Respuestas pendientes</small><?php endif; ?></td>
                     <?php if ($canEdit): ?><td><a class="button" href="basc-comercial.php?editar=<?= (int) $client['id'] ?>#evaluar" aria-label="Evaluar <?= e($client['razon_social']) ?>">Evaluar</a></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?>

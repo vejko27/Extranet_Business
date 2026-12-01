@@ -59,7 +59,7 @@ portalStart('Cobranzas');
 <section class="collections-filters card" aria-label="Filtros de período">
     <form method="get" class="collections-filter-form">
         <fieldset class="collections-period">
-            <legend>Período de vencimiento</legend>
+            <legend>Período de la cartera</legend>
             <label><input type="radio" name="periodo" value="mensual"<?= $period === 'mensual' ? ' checked' : '' ?>><span>Mensual</span></label>
             <label><input type="radio" name="periodo" value="anual"<?= $period === 'anual' ? ' checked' : '' ?>><span>Anual</span></label>
         </fieldset>
@@ -69,14 +69,14 @@ portalStart('Cobranzas');
         <?php if ($load !== null): ?><label>Carga <select name="carga"><?php foreach ($loads as $item): ?><option value="<?= (int) $item['id'] ?>"<?= (int) $item['id'] === (int) $load['id'] ? ' selected' : '' ?>><?= e($item['creado_en'] . ' — ' . $item['archivo']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
         <button type="submit">Consultar</button>
     </form>
-    <p class="muted">Se filtra por fecha de vencimiento de cobranza. El mes solo se utiliza para el período mensual.</p>
+    <p class="muted">Deudas: vencimiento (columna D), o emisión si falta. Saldos a favor y documentos sin saldo: emisión. El mes solo se utiliza para el período mensual.</p>
 </section>
 <?php if ($load === null): ?>
     <p class="collections-notice">Todavía no hay datos. Sube un reporte en <a href="cobros-recurrentes.php">Cobros recurrentes</a>.</p>
 <?php else: ?>
-<p class="collections-notice" role="status">Vencimientos: <?= e($periodLabel) ?>. Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>, cargado el <?= e($load['creado_en']) ?>. Los saldos corresponden a esa carga; el estado de vencimiento se calcula a la fecha actual.</p>
+<p class="collections-notice" role="status">Período: <?= e($periodLabel) ?>. Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>, cargado el <?= e($load['creado_en']) ?>. Los saldos corresponden a esa carga; el estado de vencimiento se calcula a la fecha actual.</p>
 <section class="collections-stats" aria-label="Indicadores de cobranza">
-    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'favor' => 'Saldos a favor', 'cargos' => 'Cargos del reporte', 'abonos' => 'Abonos del reporte'] as $key => $label): ?>
+    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor', 'cargos' => 'Cargos del reporte', 'abonos' => 'Abonos del reporte'] as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
 </section>
@@ -87,12 +87,13 @@ portalStart('Cobranzas');
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas. La búsqueda de documentos abarca toda la carga, no solo el período.</p>
     <div class="table-wrap" role="region" aria-label="Clientes con deuda" tabindex="0">
         <table class="collections-clients-table">
-            <thead><tr><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Deuda positiva</th><th>Detalle</th></tr></thead>
+            <thead><tr><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Sin vencimiento</th><th>Deuda positiva</th><th>Detalle</th></tr></thead>
             <tbody><?php foreach ($visibleClients as $client): ?><tr>
                 <td><?= e($client['cliente_nombre']) ?><br><small><?= e($client['cliente_codigo']) ?></small></td>
                 <td><?= (int) $client['documentos'] ?></td>
                 <td><?= e(dineroCobranzas($client['vencido'], $currency)) ?></td>
                 <td><?= e(dineroCobranzas($client['por_vencer'], $currency)) ?></td>
+                <td><?= e(dineroCobranzas($client['sin_vencimiento'], $currency)) ?></td>
                 <td><?= e(dineroCobranzas($client['deuda'], $currency)) ?></td>
                 <td><a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $currency, 'buscar' => $client['cliente_codigo']])) ?>">Buscar documentos</a></td>
             </tr><?php endforeach; ?></tbody>
