@@ -63,6 +63,7 @@ try {
         if (!$items) {
             $counts['sin-contrato']++;
             $contracts[] = ['person' => $person, 'fields' => null, 'status' => 'sin-contrato', 'label' => 'Sin contrato', 'days' => null];
+            continue;
         }
         foreach ($items as $item) {
             if (!is_array($item)) {
@@ -73,10 +74,11 @@ try {
                     throw new RuntimeException('Un campo del contrato no tiene el formato esperado.');
                 }
             }
-            [$status, $label, $days] = estadoVencimiento($item['fin'], $today);
-            $counts[$status]++;
-            $contracts[] = ['person' => $person, 'fields' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
         }
+        $item = end($items);
+        [$status, $label, $days] = estadoVencimiento($item['fin'], $today);
+        $counts[$status]++;
+        $contracts[] = ['person' => $person, 'fields' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
     }
     if ($order === 'vencimiento') {
         usort($contracts, static function (array $a, array $b): int {
@@ -119,7 +121,7 @@ portalStart('Contratos');
 </div>
 <?php if ($id > 0): ?>
     <section class="card personal-card">
-        <h2>Contrato y período laboral</h2>
+        <h2>Último contrato y período laboral</h2>
         <p><?= e(nombrePersonalContrato($records[0])) ?> · <?= e(estadoPersonalContrato($records[0])) ?></p>
         <p><a href="contratos.php">Volver a contratos</a></p>
         <?php foreach ($contracts as $contract): if ($contract['fields'] === null) continue; ?>
@@ -127,7 +129,7 @@ portalStart('Contratos');
                 <div class="personal-repeat-heading"><strong>Contrato</strong></div>
                 <div class="personal-grid">
                     <?php foreach ($contractFields as $key => $field): ?>
-                        <label><span><?= e($field[0]) ?></span><input type="<?= e($field[1]) ?>" value="<?= e($contract['fields'][$key]) ?>" readonly></label>
+                        <label><span><?= e($field[0]) ?></span><input type="<?= e($field[1] === 'select' ? 'text' : $field[1]) ?>" value="<?= e($contract['fields'][$key]) ?>" readonly></label>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -175,7 +177,7 @@ portalStart('Contratos');
                 <button type="submit" name="color" value="<?= $color === '1' ? '0' : '1' ?>" class="button-secondary" aria-pressed="<?= $color === '1' ? 'true' : 'false' ?>">Color</button>
             </form>
         </div>
-        <p class="muted">Mostrando <?= count($contracts) ?> registro(s). Estados calculados según la fecha de vencimiento; las fichas inactivas o archivadas se indican junto al nombre.</p>
+        <p class="muted">Mostrando <?= count($contracts) ?> registro(s): el último contrato de la ficha por persona. Estados calculados según la fecha de vencimiento; las fichas inactivas o archivadas se indican junto al nombre.</p>
         <div class="table-wrap">
         <table class="users-table contracts-table<?= $color === '1' ? ' contracts-table-colored' : '' ?>">
             <thead><tr><th>Trabajador</th><th>Documento</th><th>Tipo de contrato</th><th>Fecha de inicio</th><th>Fecha de vencimiento</th><th>Días disponibles</th><th>Estado</th></tr></thead>
