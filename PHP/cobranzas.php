@@ -15,12 +15,14 @@ $period = $_GET['periodo'] ?? 'mensual';
 $monthValue = $_GET['mes'] ?? (string) (int) date('n');
 $yearValue = $_GET['anio'] ?? date('Y');
 $currency = $_GET['moneda'] ?? 'PEN';
+$pageValue = $_GET['pagina_clientes'] ?? '1';
 $lastYear = (int) date('Y') + 1;
 if (!is_string($period) || !in_array($period, ['mensual', 'anual'], true)
     || !is_string($monthValue) || !ctype_digit($monthValue) || !isset($months[(int) $monthValue])
     || !is_string($yearValue) || preg_match('/\A[0-9]{4}\z/', $yearValue) !== 1
     || (int) $yearValue < 2018 || (int) $yearValue > $lastYear
     || !is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
+    || !is_string($pageValue) || !ctype_digit($pageValue) || (int) $pageValue < 1 || (int) $pageValue > 10000
 ) {
     http_response_code(400);
     exit('Selecciona filtros válidos.');
@@ -33,6 +35,7 @@ try {
     $start = sprintf('%04d-%02d-01', $year, $period === 'mensual' ? $month : 1);
     $end = (new DateTimeImmutable($start))->modify($period === 'mensual' ? '+1 month' : '+1 year')->format('Y-m-d');
     $summary = $load === null ? null : resumenCobranzas($db, (int) $load['id'], $currency, $start, $end);
+    $clients = $load === null ? [] : clientesConDeudaCobranzas($db, (int) $load['id'], $currency, $start, $end);
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
     exit(e($exception->getMessage()));
@@ -42,6 +45,10 @@ try {
     exit('No se pudo consultar cobranzas. Verifica que el esquema esté instalado.');
 }
 $periodLabel = $period === 'mensual' ? $months[$month] . ' ' . $year : 'Año ' . $year;
+$clientCount = count($clients);
+$clientPages = max(1, (int) ceil($clientCount / 25));
+$clientPage = min((int) $pageValue, $clientPages);
+$visibleClients = array_slice($clients, ($clientPage - 1) * 25, 25);
 
 portalStart('Cobranzas');
 ?>
@@ -72,6 +79,32 @@ portalStart('Cobranzas');
     <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'favor' => 'Saldos a favor', 'cargos' => 'Cargos del reporte', 'abonos' => 'Abonos del reporte'] as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
+</section>
+<section id="clientes-con-deuda" class="collections-panel collections-debt-list card">
+    <h2>Clientes con deuda (<?= $clientCount ?>)</h2>
+    <p>Importes positivos del período seleccionado, ordenados por deuda vencida. Los saldos a favor no se descuentan.</p>
+    <?php if ($visibleClients): ?>
+    <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas. La búsqueda de documentos abarca toda la carga, no solo el período.</p>
+    <div class="table-wrap" role="region" aria-label="Clientes con deuda" tabindex="0">
+        <table class="collections-clients-table">
+            <thead><tr><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Deuda positiva</th><th>Detalle</th></tr></thead>
+            <tbody><?php foreach ($visibleClients as $client): ?><tr>
+                <td><?= e($client['cliente_nombre']) ?><br><small><?= e($client['cliente_codigo']) ?></small></td>
+                <td><?= (int) $client['documentos'] ?></td>
+                <td><?= e(dineroCobranzas($client['vencido'], $currency)) ?></td>
+                <td><?= e(dineroCobranzas($client['por_vencer'], $currency)) ?></td>
+                <td><?= e(dineroCobranzas($client['deuda'], $currency)) ?></td>
+                <td><a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $currency, 'buscar' => $client['cliente_codigo']])) ?>">Buscar documentos</a></td>
+            </tr><?php endforeach; ?></tbody>
+        </table>
+    </div>
+    <?php $clientQuery = ['periodo' => $period, 'mes' => $month, 'anio' => $year, 'moneda' => $currency, 'carga' => $load['id']]; ?>
+    <nav class="recurring-pagination" aria-label="Páginas de clientes">
+        <?php if ($clientPage > 1): ?><a href="?<?= e(http_build_query($clientQuery + ['pagina_clientes' => $clientPage - 1])) ?>#clientes-con-deuda">Anterior</a><?php endif; ?>
+        <span>Página <?= $clientPage ?> de <?= $clientPages ?></span>
+        <?php if ($clientPage < $clientPages): ?><a href="?<?= e(http_build_query($clientQuery + ['pagina_clientes' => $clientPage + 1])) ?>#clientes-con-deuda">Siguiente</a><?php endif; ?>
+    </nav>
+    <?php else: ?><p class="recurring-empty">No hay clientes con deuda positiva para estos filtros.</p><?php endif; ?>
 </section>
 <div class="collections-grid">
     <section class="collections-panel card">

@@ -248,6 +248,10 @@ th { color: #536a73; }
 .collections-placeholder-icon { margin-bottom: 8px; color: #6a90a0; font-size: 28px; line-height: 1; }
 .collections-placeholder strong { font-size: 13px; }
 .collections-placeholder p { max-width: 250px; margin: 6px 0 0; font-size: 12px; }
+.collections-debt-list { margin-top: 16px; }
+.collections-debt-list > p { font-size: 13px; }
+.collections-clients-table { min-width: 760px; }
+.collections-clients-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
 .recurring-filters, .recurring-list { padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(32,61,72,.05); }
 .recurring-filters h2, .recurring-list h2 { margin: 0 0 10px; font-size: 16px; }
 .recurring-filters p { margin: 0; font-size: 13px; }

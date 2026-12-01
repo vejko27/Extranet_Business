@@ -54,3 +54,18 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     $statement->execute($params);
     return $statement->fetch();
 }
+
+function clientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, string $start, string $end): array
+{
+    $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
+    $statement = $db->prepare("SELECT cliente_codigo, cliente_nombre, COUNT(*) AS documentos,
+        SUM($balance) AS deuda,
+        SUM(CASE WHEN vencimiento < CURDATE() THEN $balance ELSE 0 END) AS vencido,
+        SUM(CASE WHEN vencimiento >= CURDATE() THEN $balance ELSE 0 END) AS por_vencer
+        FROM cobranzas_documentos
+        WHERE importacion_id = ? AND vencimiento >= ? AND vencimiento < ? AND $balance > 0
+        GROUP BY cliente_codigo, cliente_nombre
+        ORDER BY vencido DESC, deuda DESC, cliente_nombre, cliente_codigo");
+    $statement->execute([$loadId, $start, $end]);
+    return $statement->fetchAll();
+}
