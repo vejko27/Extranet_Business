@@ -50,4 +50,20 @@ foreach ([true, false] as $canViewClassification) {
     }
 }
 
+$clientFilters = false;
+$bascClassificationFilter = true;
+ob_start();
+require dirname(__DIR__) . '/clientes-buscador.php';
+$html = ob_get_clean();
+$document = new DOMDocument();
+@$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+$xpath = new DOMXPath($document);
+if ($xpath->query('//select[@id="clients-search-classification"]/option[@value="critico"]')->length !== 1
+    || $xpath->query('//select[@id="clients-search-classification"]/option[@value="no_critico"]')->length !== 1
+    || $xpath->query('//select[@id="clients-search-classification"]/option[@value=""]')->length !== 1
+    || $xpath->query('//select[@id="clients-search-state"]')->length !== 0
+) {
+    throw new RuntimeException('El buscador BASC no muestra los filtros esperados.');
+}
+
 echo "Listado de clientes: OK\n";

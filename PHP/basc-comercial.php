@@ -241,7 +241,7 @@ portalStart('BASC - Comercial');
     <?php if (!$clients): ?>
         <p class="muted">No hay clientes homologados activos.</p>
     <?php else: ?>
-    <?php $canCreate = false; require __DIR__ . '/clientes-buscador.php'; ?>
+    <?php $canCreate = false; $bascClassificationFilter = true; require __DIR__ . '/clientes-buscador.php'; ?>
     <p class="muted basc-scroll-hint">Desplázate horizontalmente para ver toda la matriz.</p>
     <div class="table-wrap basc-table-wrap" tabindex="0" role="region" aria-label="Matriz de criticidad de clientes">
         <table class="basc-table" id="clients-active-table">
@@ -270,7 +270,7 @@ portalStart('BASC - Comercial');
                 <?php
                 $classification = criticidadBasc($client);
                 ?>
-                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>">
+                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-classification="<?= e($classification['key']) ?>">
                     <td><?= $index + 1 ?></td>
                     <td class="basc-client-name"><?= e($client['razon_social']) ?></td>
                     <td><?= $client['ruc'] !== '' ? e($client['ruc']) : '—' ?></td>
