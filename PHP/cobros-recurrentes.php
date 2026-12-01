@@ -71,41 +71,16 @@ if ($load !== null) {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
     $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
     $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
-    $where = "importacion_id = :load AND ($balance <> 0 OR $charge <> 0 OR $credit <> 0)";
-    $params = [':load' => (int) $load['id']];
     $start = $year === 'todos' ? null : $year . '-01-01';
     $end = $year === 'todos' || $year === '9999' ? null : sprintf('%04d-01-01', (int) $year + 1);
-    if ($start !== null) {
-        $periodDate = fechaPeriodoCobranzas($currency);
-        $where .= " AND ($periodDate) >= :start";
-        $params[':start'] = $start;
-        if ($end !== null) {
-            $where .= " AND ($periodDate) < :end";
-            $params[':end'] = $end;
-        }
-    }
-    if (trim($search) !== '') {
-        $where .= ' AND (cliente_nombre LIKE :name OR cliente_codigo LIKE :code OR documento LIKE :doc OR orden LIKE :ord)';
-        foreach ([':name', ':code', ':doc', ':ord'] as $key) {
-            $params[$key] = '%' . trim($search) . '%';
-        }
-    }
-    if ($state === 'vencido') {
-        $where .= " AND $balance > 0 AND vencimiento_documento < CURDATE()";
-    } elseif ($state === 'por_vencer') {
-        $where .= " AND $balance > 0 AND vencimiento_documento >= CURDATE()";
-    } elseif ($state === 'sin_vencimiento') {
-        $where .= " AND $balance > 0 AND vencimiento_documento IS NULL";
-    } elseif ($state === 'favor') {
-        $where .= " AND $balance < 0";
-    }
+    [$where, $params] = filtrosDocumentosCobranzas((int) $load['id'], $currency, $start, $end, $search, $state);
     try {
         $years = aniosCobranzas($db, (int) $load['id'], $currency);
         if ($year !== 'todos' && !in_array((int) $year, $years, true)) {
             $years[] = (int) $year;
             rsort($years, SORT_NUMERIC);
         }
-        $summary = resumenCobranzas($db, (int) $load['id'], $currency, $start, $end);
+        $summary = resumenCobranzas($db, (int) $load['id'], $currency, $start, $end, $search, $state);
         $statement = $db->prepare("SELECT COUNT(*) FROM cobranzas_documentos WHERE $where");
         $statement->execute($params);
         $count = (int) $statement->fetchColumn();
@@ -154,10 +129,10 @@ portalStart('Cobros recurrentes');
     <button type="submit">Consultar</button>
 </form>
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
-<p class="collections-notice">Resumen de la carga<?= $year === 'todos' ? ' completa' : ' para el año ' . e($year) ?>, sin aplicar la búsqueda ni el estado.</p>
+<p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.</p>
 <section class="collections-stats" aria-label="Resumen de la cartera">
     <?php if ($currency === 'PEN'): ?>
-        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Saldo neto (columna S)</span></div></article>
+        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Saldo Neto a Pagar</span></div></article>
     <?php endif; ?>
     <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor'] as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>

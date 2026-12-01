@@ -45,11 +45,50 @@ function aniosCobranzas(PDO $db, int $loadId, string $currency): array
     return array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN));
 }
 
-function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null): array
+function filtrosDocumentosCobranzas(int $loadId, string $currency, ?string $start, ?string $end, string $search = '', string $state = 'todos'): array
+{
+    if (!in_array($currency, ['PEN', 'USD'], true)
+        || !in_array($state, ['todos', 'vencido', 'por_vencer', 'sin_vencimiento', 'favor'], true)) {
+        throw new InvalidArgumentException('Selecciona filtros válidos.');
+    }
+    $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
+    $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
+    $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
+    $where = "importacion_id = :load AND ($balance <> 0 OR $charge <> 0 OR $credit <> 0)";
+    $params = [':load' => $loadId];
+    if ($start !== null) {
+        $periodDate = fechaPeriodoCobranzas($currency);
+        $where .= " AND ($periodDate) >= :start";
+        $params[':start'] = $start;
+        if ($end !== null) {
+            $where .= " AND ($periodDate) < :end";
+            $params[':end'] = $end;
+        }
+    }
+    if (trim($search) !== '') {
+        $where .= ' AND (cliente_nombre LIKE :name OR cliente_codigo LIKE :code OR documento LIKE :doc OR orden LIKE :ord)';
+        foreach ([':name', ':code', ':doc', ':ord'] as $key) {
+            $params[$key] = '%' . trim($search) . '%';
+        }
+    }
+    if ($state === 'vencido') {
+        $where .= " AND $balance > 0 AND vencimiento_documento < CURDATE()";
+    } elseif ($state === 'por_vencer') {
+        $where .= " AND $balance > 0 AND vencimiento_documento >= CURDATE()";
+    } elseif ($state === 'sin_vencimiento') {
+        $where .= " AND $balance > 0 AND vencimiento_documento IS NULL";
+    } elseif ($state === 'favor') {
+        $where .= " AND $balance < 0";
+    }
+    return [$where, $params];
+}
+
+function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null, string $search = '', string $state = 'todos'): array
 {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
     $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
     $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
+    [$where, $params] = filtrosDocumentosCobranzas($loadId, $currency, $start, $end, $search, $state);
     $sql = "SELECT COUNT(*) AS documentos,
         COALESCE(SUM($charge), 0) AS cargos,
         COALESCE(SUM($credit), 0) AS abonos,
@@ -63,17 +102,7 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
         COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
         COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
         COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
-        FROM cobranzas_documentos WHERE importacion_id = ? AND ($charge <> 0 OR $credit <> 0 OR $balance <> 0)";
-    $params = [$loadId];
-    if ($start !== null) {
-        $periodDate = fechaPeriodoCobranzas($currency);
-        $sql .= " AND ($periodDate) >= ?";
-        $params[] = $start;
-        if ($end !== null) {
-            $sql .= " AND ($periodDate) < ?";
-            $params[] = $end;
-        }
-    }
+        FROM cobranzas_documentos WHERE $where";
     $statement = $db->prepare($sql);
     $statement->execute($params);
     return $statement->fetch();
