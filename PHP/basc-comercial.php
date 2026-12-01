@@ -170,7 +170,7 @@ try {
 portalStart('BASC - Comercial');
 ?>
 <div class="clients-header">
-    <img src="../Logo/Business_2023_Grande.jpg" alt="Smart Business Corporation">
+    <?php portalBrand(); ?>
     <div>
         <h1>Matriz de criticidad clientes</h1>
         <p>BASC - Comercial · Clientes homologados</p>

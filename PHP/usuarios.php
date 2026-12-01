@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
+require __DIR__ . '/areas.php';
 exigirPermiso('Usuarios y roles', 'ver');
 
 $isAdmin = (int) $_SESSION['rol_id'] === 1;
@@ -67,11 +68,13 @@ try {
             $email = trim(postString('email'));
             $password = postString('password');
             $roleId = ctype_digit(postString('rol_id')) ? (int) postString('rol_id') : 0;
+            $area = $isAdmin ? postString('area') : '';
             if ($name === '' || strlen($name) > 100 || $username === '' || strlen($username) > 100
                 || strlen($email) > 254 || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL))
                 || !in_array($roleId, $allowedRoleIds, true)
+                || ($isAdmin && $area !== '' && !isset($areas[$area]))
             ) {
-                $error = 'Revisa el nombre, usuario, correo y rol seleccionado.';
+                $error = 'Revisa el nombre, usuario, correo, rol y área seleccionados.';
             } elseif (($action === 'crear' || $password !== '')
                 && (strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0"))
             ) {
@@ -82,12 +85,17 @@ try {
                 $error = 'No puedes cambiar tu propio rol.';
             } elseif ($action === 'crear') {
                 $statement = $db->prepare(
-                    'INSERT INTO usuarios (nombre, usuario, email, password, rol_id) VALUES (?, ?, ?, ?, ?)'
+                    'INSERT INTO usuarios (nombre, usuario, email, password, rol_id, area) VALUES (?, ?, ?, ?, ?, ?)'
                 );
-                $statement->execute([$name, $username, $email, password_hash($password, PASSWORD_DEFAULT), $roleId]);
+                $statement->execute([$name, $username, $email, password_hash($password, PASSWORD_DEFAULT), $roleId, $area]);
             } else {
-                $statement = $db->prepare('UPDATE usuarios SET nombre = ?, usuario = ?, email = ?, rol_id = ? WHERE id = ?');
-                $statement->execute([$name, $username, $email, $roleId, $id]);
+                if ($isAdmin) {
+                    $statement = $db->prepare('UPDATE usuarios SET nombre = ?, usuario = ?, email = ?, rol_id = ?, area = ? WHERE id = ?');
+                    $statement->execute([$name, $username, $email, $roleId, $area, $id]);
+                } else {
+                    $statement = $db->prepare('UPDATE usuarios SET nombre = ?, usuario = ?, email = ?, rol_id = ? WHERE id = ?');
+                    $statement->execute([$name, $username, $email, $roleId, $id]);
+                }
                 if ($password !== '') {
                     $statement = $db->prepare('UPDATE usuarios SET password = ?, version_sesion = version_sesion + 1 WHERE id = ?');
                     $statement->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
@@ -112,7 +120,7 @@ try {
     $editing = null;
     $editId = $_GET['editar'] ?? '';
     if ($canEdit && is_string($editId) && ctype_digit($editId)) {
-        $statement = $db->prepare('SELECT id, nombre, usuario, email, rol_id FROM usuarios WHERE id = ?');
+        $statement = $db->prepare('SELECT id, nombre, usuario, email, rol_id, area FROM usuarios WHERE id = ?');
         $statement->execute([(int) $editId]);
         $editing = $statement->fetch();
         if (!$editing || (!$isAdmin && (int) $editing['rol_id'] !== (int) $_SESSION['rol_id'])) {
@@ -121,7 +129,7 @@ try {
         }
     }
     $users = $db->query(
-        'SELECT u.id, u.nombre, u.usuario, u.email, u.rol_id, u.estado, r.nombre AS rol
+        'SELECT u.id, u.nombre, u.usuario, u.email, u.rol_id, u.estado, u.area, r.nombre AS rol
          FROM usuarios u JOIN roles r ON r.id = u.rol_id ORDER BY u.nombre'
     )->fetchAll();
 } catch (PDOException $exception) {
@@ -140,7 +148,7 @@ try {
 portalStart('Usuarios y roles');
 ?>
 <div class="users-header">
-    <img src="../Logo/Business_2023_Grande.jpg" alt="Smart Business Corporation">
+    <?php portalBrand(); ?>
     <div>
         <h1>Gestión de usuarios</h1>
         <p><?= $canCreate ? 'Crea usuarios y asigna sus roles.' : 'Consulta los usuarios y sus roles.' ?></p>
@@ -170,6 +178,16 @@ portalStart('Usuarios y roles');
                     <?php endforeach; ?>
                 </select>
             </label>
+            <?php if ($isAdmin): ?>
+            <label>Área
+                <select name="area">
+                    <option value="">Sin asignar</option>
+                    <?php foreach ($areas as $key => $label): ?>
+                        <option value="<?= e($key) ?>" <?= ($editing['area'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <?php endif; ?>
             <button type="submit"><?= $editing ? 'Guardar cambios' : 'Crear' ?></button>
         </div>
         <p class="muted" id="password-hint">La contraseña debe tener entre 8 y 72 bytes. <?= $editing ? 'Déjala vacía para conservar la actual. ' : '' ?>Solo un administrador puede asignar otros roles.</p>
@@ -182,7 +200,7 @@ portalStart('Usuarios y roles');
     <h2>Usuarios registrados</h2>
     <div class="table-wrap">
         <table class="users-table">
-            <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Área</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
             <?php foreach ($users as $user): ?>
                 <tr>
@@ -191,6 +209,7 @@ portalStart('Usuarios y roles');
                     <td data-label="Usuario"><?= e($user['usuario']) ?></td>
                     <td data-label="Correo"><?= e($user['email']) ?></td>
                     <td data-label="Rol"><span class="users-badge"><?= e($user['rol']) ?></span></td>
+                    <td data-label="Área"><?= e($areas[$user['area']] ?? 'Sin asignar') ?></td>
                     <td data-label="Estado"><span class="users-badge <?= $user['estado'] === 'activo' ? 'users-badge-active' : 'users-badge-inactive' ?>"><?= e(ucfirst($user['estado'])) ?></span></td>
                     <td data-label="Acciones"><div class="actions">
                         <?php if ($canEdit && ($isAdmin || (int) $user['rol_id'] === (int) $_SESSION['rol_id'])): ?>

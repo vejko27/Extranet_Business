@@ -134,7 +134,7 @@ try {
 portalStart('Clientes');
 ?>
 <div class="clients-header">
-    <img src="../Logo/Business_2023_Grande.jpg" alt="Smart Business Corporation">
+    <?php portalBrand(); ?>
     <div>
         <h1>Listado de clientes Smart Business</h1>
         <p>Consulta y administra los clientes del área comercial.</p>

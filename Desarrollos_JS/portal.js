@@ -1,5 +1,6 @@
 const portalShell = document.getElementById("portal-shell");
 const sidebarToggle = document.getElementById("sidebar-toggle");
+const mobileMenuToggle = document.getElementById("mobile-menu-toggle");
 
 if (portalShell && sidebarToggle) {
     let collapsed = false;
@@ -76,4 +77,13 @@ if (portalShell && sidebarToggle) {
             console.warn("No se pudo guardar el estado del menú lateral.", error);
         }
     });
+
+    if (mobileMenuToggle) {
+        portalShell.classList.add("mobile-menu-closed");
+        mobileMenuToggle.hidden = false;
+        mobileMenuToggle.addEventListener("click", () => {
+            const isOpen = portalShell.classList.toggle("mobile-menu-closed") === false;
+            mobileMenuToggle.setAttribute("aria-expanded", String(isOpen));
+        });
+    }
 }

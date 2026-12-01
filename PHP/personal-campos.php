@@ -1,0 +1,128 @@
+<?php
+declare(strict_types=1);
+
+$personalSections = [
+    'Información del empleado' => [
+        'nacimiento' => ['Fecha de nacimiento', 'date'],
+        'sexo' => ['Sexo', 'select', ['Femenino', 'Masculino', 'Otro']],
+    ],
+    'Estado civil y familia' => [
+        'estado_civil' => ['Estado civil', 'select', ['Soltero(a)', 'Casado(a)', 'Conviviente', 'Divorciado(a)', 'Viudo(a)']],
+        'numero_hijos' => ['N° de hijos', 'number'],
+    ],
+    'Domicilio' => [
+        'direccion' => ['Av./Jr./Calle/Psje.', 'text'],
+        'distrito' => ['Distrito', 'text'],
+        'provincia' => ['Provincia', 'text'],
+        'departamento' => ['Departamento', 'text'],
+    ],
+    'Teléfonos y correo' => [
+        'telefono' => ['Teléfono fijo', 'text'],
+        'email' => ['E-mail (correo electrónico)', 'email'],
+    ],
+    'Sede y datos bancarios' => [
+        'banco' => ['Nombre de banco', 'text'],
+        'cuenta_bancaria' => ['Número de cuenta bancaria', 'text'],
+        'cci_bancaria' => ['CCI de cuenta bancaria', 'text'],
+        'banco_cts' => ['Nombre de banco de CTS', 'text'],
+        'cuenta_cts' => ['Número de cuenta CTS', 'text'],
+        'cci_cts' => ['CCI de cuenta CTS', 'text'],
+    ],
+    'Sistema de pensiones' => [
+        'regimen_pensionario' => ['Tipo de régimen pensionario', 'text'],
+        'cuspp' => ['CUSPP', 'text'],
+    ],
+    'Nivel educativo y profesión' => [
+        'nivel_educativo' => ['Nivel educativo', 'text'],
+        'profesion' => ['Profesión (técnica, superior y/o universitaria)', 'text'],
+    ],
+    'Datos generales adicionales' => [
+        'lugar_nacimiento' => ['Lugar de nacimiento', 'text'],
+        'nacionalidad' => ['Nacionalidad', 'text'],
+        'grupo_sanguineo' => ['Grupo sanguíneo', 'select', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']],
+        'vencimiento_documento' => ['Vencimiento del documento', 'date'],
+        'domiciliado' => ['¿Es domiciliado?', 'boolean'],
+        'discapacidad' => ['¿Tiene discapacidad?', 'boolean'],
+        'examen_ocupacional' => ['F.V. examen ocupacional', 'date'],
+        'codigo_essalud' => ['Código ESSALUD', 'text'],
+        'referencia_domicilio' => ['Referencia del domicilio', 'text'],
+        'observacion' => ['Observación', 'textarea'],
+    ],
+    'Datos laborales' => [
+        'area' => ['Área', 'text'],
+        'actividad' => ['Actividad', 'text'],
+        'horario' => ['Horario', 'text'],
+        'jefe' => ['Jefe inmediato', 'text'],
+    ],
+    'Otros datos y prestaciones de salud' => [
+        'otros_datos' => ['Tipo (otros datos)', 'text'],
+        'doble_tributacion' => ['Convenio para evitar doble tributación', 'text'],
+        'situacion_eps' => ['Situación EPS', 'text'],
+        'codigo_eps' => ['Código EPS', 'text'],
+    ],
+    'Régimen pensionario y condiciones laborales' => [
+        'tipo_comision' => ['T.C. (tipo de comisión)', 'text'],
+        'fecha_inscripcion' => ['F.I. (fecha de inscripción)', 'date'],
+        'jubilado' => ['Jubilado', 'boolean'],
+        'jubilado_anticipado' => ['Jubilado anticipado', 'boolean'],
+        'regimen_alternativo' => ['Régimen alternativo o atípico', 'boolean'],
+        'jornada_maxima' => ['Jornada máxima', 'boolean'],
+        'horario_nocturno' => ['Horario nocturno', 'boolean'],
+        'regimen' => ['Régimen', 'text'],
+        'situacion_especial' => ['Situación especial (tipo)', 'text'],
+        'fiscalizacion' => ['Fiscalización inmediata', 'boolean'],
+    ],
+    'Datos complementarios' => [
+        'sctr_salud' => ['SCTR salud', 'text'],
+        'sctr_pension' => ['SCTR pensión', 'text'],
+        'periodicidad' => ['Periodicidad', 'text'],
+        'tipo_remuneracion' => ['Tipo de remuneración', 'text'],
+        'tipo_pago' => ['Tipo de pago', 'text'],
+        'essalud_vida' => ['¿Tiene ESSALUD+Vida?', 'boolean'],
+        'sindicalizado' => ['¿Es sindicalizado?', 'boolean'],
+        'seguro_vida_ley' => ['¿Seguro Vida Ley?', 'boolean'],
+        'otras_empresas' => ['¿Trabaja en otras empresas?', 'boolean'],
+        'chofer' => ['¿Es chofer?', 'boolean'],
+        'rentas_exoneradas' => ['¿Rentas de 5ta exoneradas?', 'boolean'],
+        'otros_ingresos' => ['¿Otros ingresos de 5ta?', 'boolean'],
+        'ruc' => ['RUC', 'text'],
+    ],
+    'Información de derechohabientes · cónyuge o concubino(a)' => [
+        'conyuge_tipo' => ['Tipo', 'select', ['Cónyuge', 'Concubino(a)']],
+        'conyuge_apellido_paterno' => ['Apellido paterno', 'text'],
+        'conyuge_apellido_materno' => ['Apellido materno', 'text'],
+        'conyuge_nombres' => ['Nombres', 'text'],
+        'conyuge_dni' => ['DNI N°', 'text'],
+        'conyuge_carnet' => ['Carnet de extranjería N°', 'text'],
+        'conyuge_pasaporte' => ['Pasaporte N°', 'text'],
+        'conyuge_nacimiento' => ['Fecha de nacimiento', 'date'],
+        'conyuge_sexo' => ['Sexo', 'select', ['Femenino', 'Masculino', 'Otro']],
+    ],
+];
+
+$personalRepeats = [
+    'contratos' => ['Contrato y período laboral', 'Contrato', [
+        'tipo' => ['Tipo de contrato', 'text'],
+        'inicio' => ['Inicio del contrato', 'date'],
+        'fin' => ['Fin del contrato', 'date'],
+        'inicio_periodo' => ['Inicio del período laboral', 'date'],
+        'cese' => ['Fecha de cese', 'date'],
+        'motivo' => ['Motivo', 'text'],
+    ]],
+    'contactos' => ['En caso de emergencia llamar a', 'Contacto', [
+        'nombre' => ['Nombres y apellidos', 'text'],
+        'celular' => ['Celular', 'text'],
+        'fijo' => ['Fijo', 'text'],
+        'parentesco' => ['Parentesco', 'text'],
+    ]],
+    'hijos' => ['Información de los hijos', 'Hijo(a)', [
+        'apellido_paterno' => ['Apellido paterno', 'text'],
+        'apellido_materno' => ['Apellido materno', 'text'],
+        'nombres' => ['Nombres', 'text'],
+        'dni' => ['DNI N°', 'text'],
+        'carnet' => ['Carnet de extranjería N°', 'text'],
+        'pasaporte' => ['Pasaporte N°', 'text'],
+        'nacimiento' => ['Fecha de nacimiento', 'date'],
+        'sexo' => ['Sexo', 'select', ['Femenino', 'Masculino', 'Otro']],
+    ]],
+];

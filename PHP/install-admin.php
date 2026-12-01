@@ -8,6 +8,8 @@ if (PHP_SAPI !== 'cli') {
 
 require __DIR__ . '/database.php';
 require __DIR__ . '/clientes-schema.php';
+require __DIR__ . '/manuales-schema.php';
+require __DIR__ . '/personal-schema.php';
 
 $password = fgets(STDIN);
 if ($password === false) {
@@ -62,6 +64,8 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
     instalarEsquemaClientes($db);
+    instalarEsquemaManuales($db);
+    instalarEsquemaPersonal($db);
     $db->beginTransaction();
     $db->exec("INSERT INTO roles (id, nombre) VALUES (1, 'Administrador'), (2, 'Usuario')
         ON DUPLICATE KEY UPDATE id = id");

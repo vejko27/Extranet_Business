@@ -8,19 +8,21 @@ $canViewUsers = puede('Usuarios y roles', 'ver');
 $canCreateUsers = $canViewUsers && puede('Usuarios y roles', 'crear');
 $canViewClients = puede('Clientes', 'ver');
 $canViewBasc = puede('BASC Comercial', 'ver');
+$canViewManuals = puede('Manuales y procedimientos', 'ver');
+$canViewPersonal = puede('Recursos Humanos', 'ver');
 $isAdmin = (int) $_SESSION['rol_id'] === 1;
 
 portalStart('Inicio');
 ?>
 <div class="dashboard-intro">
-    <img class="dashboard-logo" src="../Logo/Business_2023_Grande.jpg" alt="Smart Business Corporation">
+    <?php portalBrand(); ?>
     <div>
         <h1>Bienvenido, <?= e($currentUser['nombre']) ?></h1>
         <p>Selecciona una opción para comenzar.</p>
     </div>
 </div>
 
-<?php if ($canViewUsers || $canViewClients || $canViewBasc || $isAdmin): ?>
+<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewPersonal || $isAdmin): ?>
 <section class="dashboard-section" aria-label="Accesos rápidos">
     <div class="dashboard-grid">
         <?php if ($canViewClients): ?>
@@ -33,6 +35,18 @@ portalStart('Inicio');
             <a class="dashboard-card" href="basc-comercial.php">
                 <strong>BASC - Comercial</strong>
                 <span>Consulta los clientes homologados.</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($canViewManuals): ?>
+            <a class="dashboard-card" href="manuales.php">
+                <strong>Procedimientos y Manuales</strong>
+                <span>Consulta los documentos disponibles por área.</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($canViewPersonal): ?>
+            <a class="dashboard-card" href="personal.php">
+                <strong>Recursos Humanos</strong>
+                <span>Consulta las fichas del personal.</span>
             </a>
         <?php endif; ?>
         <?php if ($canViewUsers): ?>

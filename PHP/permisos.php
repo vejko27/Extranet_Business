@@ -94,7 +94,7 @@ try {
 portalStart('Roles y permisos');
 ?>
 <div class="permissions-header">
-    <img src="../Logo/Business_2023_Grande.jpg" alt="Smart Business Corporation">
+    <?php portalBrand(); ?>
     <div>
         <h1>Gestión de permisos</h1>
         <p>Define qué puede hacer cada rol en cada módulo.</p>
