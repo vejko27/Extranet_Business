@@ -230,6 +230,19 @@ th { color: #536a73; }
 .payslips-table select.payslips-state-entregado { border-color: #86efac; color: #166534; background: #f0fdf4; }
 .payslips-table select.payslips-state-no_aplica { border-color: #cbd5e1; color: #475569; background: #f1f5f9; }
 .payslips-table select:disabled { opacity: 1; }
+.vacations-card { margin-top: 20px; }
+.vacations-person { margin-top: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.vacations-person h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.vacations-person h3 small { color: #536a73; }
+.vacations-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+.vacations-summary > div { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 6px; background: #f1f5f9; }
+.vacations-summary span { color: #536a73; font-size: 12px; }
+.vacations-person summary { cursor: pointer; color: #006d88; font-weight: 600; }
+.vacations-person .table-wrap { margin-top: 12px; }
+.vacations-table { min-width: 430px; }
+.vacations-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 12px; }
+.vacations-form label { flex: 1 1 150px; min-width: 0; }
+.vacations-form button { min-height: 42px; }
 .collections-filters { margin-top: 0; padding: 18px 22px; }
 .collections-filter-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .collections-filter-form > label { min-width: 120px; }

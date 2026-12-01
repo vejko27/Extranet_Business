@@ -69,5 +69,16 @@ function instalarEsquemaPersonal(PDO $db): void
             FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    $db->exec(
+        "CREATE TABLE IF NOT EXISTS personal_vacaciones (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            personal_id INT UNSIGNED NOT NULL,
+            fecha_inicio DATE NOT NULL,
+            fecha_fin DATE NOT NULL,
+            dias DECIMAL(8,2) NOT NULL,
+            INDEX (personal_id, fecha_fin),
+            FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
     $db->exec("INSERT INTO modulos (nombre) VALUES ('Recursos Humanos'), ('Control de documentos'), ('Entrega de boletas') ON DUPLICATE KEY UPDATE id = id");
 }

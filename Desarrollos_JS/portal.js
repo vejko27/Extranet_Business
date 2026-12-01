@@ -26,10 +26,23 @@ if (portalShell && sidebarToggle) {
             });
         });
 
-        payslipsTable.querySelectorAll("form[id^='payslips-person-']").forEach((form) => {
+        document.querySelectorAll(".vacations-form").forEach((form) => {
+            form.querySelectorAll("input:not([type=hidden])").forEach((input) => {
+                input.addEventListener("input", () => {
+                    if (Array.from(form.querySelectorAll("input:not([type=hidden])")).some((field) => field.value !== "")) changedForms.add(form);
+                    else changedForms.delete(form);
+                });
+            });
+        });
+
+        document.querySelectorAll("form[id^='payslips-person-'], .vacations-form, .vacations-delete").forEach((form) => {
             form.addEventListener("submit", (event) => {
+                if (form.classList.contains("vacations-delete") && !window.confirm("¿Eliminar este período de vacaciones?")) {
+                    event.preventDefault();
+                    return;
+                }
                 const otherChanges = Array.from(changedForms).some((changedForm) => changedForm !== form);
-                if (otherChanges && !window.confirm("Hay cambios sin guardar en otros trabajadores. ¿Deseas descartarlos?")) {
+                if (otherChanges && !window.confirm("Hay cambios sin guardar en otros formularios. ¿Deseas descartarlos?")) {
                     event.preventDefault();
                     return;
                 }
