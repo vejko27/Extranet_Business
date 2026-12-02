@@ -22,9 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!extension_loaded('gd') || !extension_loaded('zip')) {
             throw new RuntimeException('El servidor necesita las extensiones PHP gd y zip para importar Excel.');
         }
-        $id = importarCobranzas($db, $_FILES['archivo'] ?? [], (int) $_SESSION['id_usuario']);
-        $_SESSION['cobranzas_importada'] = $id;
-        header('Location: cobros-recurrentes.php?carga=' . $id, true, 303);
+        $_SESSION['cobranzas_revision'] = prepararCobranzas($db, $_FILES['archivo'] ?? []);
+        header('Location: cobranzas-revision.php', true, 303);
         exit;
     } catch (InvalidArgumentException $exception) {
         $error = $exception->getMessage();
@@ -53,14 +52,7 @@ $year = $_GET['anio'] ?? 'todos';
 $pageValue = $_GET['pagina'] ?? '1';
 $detail = $_GET['detalle'] ?? '';
 $detailCurrency = $_GET['detalle_moneda'] ?? '';
-$detailLabels = [
-    'cargos' => 'Cargos originales (sin descontar abonos)',
-    'abonos' => 'Abonos totales',
-    'saldo_neto' => 'Saldo total (como en el Excel)',
-    'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
-    'por_vencer' => 'Deudas por vencer (incluye hoy)',
-    'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
-];
+$detailLabels = etiquetasResumenCobranzas();
 if (!is_string($currency) || !in_array($currency, ['PEN', 'USD', 'TODOS'], true)
     || !is_string($search) || mb_strlen($search) > 100
     || !is_string($state) || !in_array($state, ['todos', 'vencido', 'por_vencer', 'sin_vencimiento', 'favor'], true)
@@ -140,7 +132,7 @@ portalStart('Clientes por Cobrar');
 <?php if (puede('Cobranzas', 'crear')): ?>
 <section class="card recurring-filters">
     <h2>Subir cartera</h2>
-    <p>Selecciona el reporte SIFI de cuentas por cobrar (.xls, máximo 10 MB). Cada carga conserva la anterior y pasa a ser la cartera vigente.</p>
+    <p>Selecciona un reporte completo SIFI de cuentas por cobrar (.xls, máximo 10 MB). Podrás revisar las diferencias antes de aplicarlo; la carga anterior se conserva.</p>
     <form method="post" enctype="multipart/form-data" class="recurring-upload">
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
         <label>Archivo Excel <input type="file" name="archivo" accept=".xls,application/vnd.ms-excel" required></label>

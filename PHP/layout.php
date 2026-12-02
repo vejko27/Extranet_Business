@@ -115,7 +115,7 @@ function portalStart(string $title): void
                 </details>
             <?php endif; ?>
             <?php if ($canViewCollections): ?>
-                <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php'], true) ? ' open' : '' ?>>
+                <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php'], true) ? ' open' : '' ?>>
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Cobranza Básica">
                         <span class="sidebar-icon" aria-hidden="true">C</span>
                         <span class="sidebar-label">Cobranza Básica</span>
@@ -124,6 +124,7 @@ function portalStart(string $title): void
                     <div class="sidebar-submenu">
                         <?php sidebarLink('cobranzas.php', 'Dashboard', 'D', $page === 'cobranzas.php'); ?>
                         <?php sidebarLink('cobros-recurrentes.php', 'Clientes por Cobrar', 'C', $page === 'cobros-recurrentes.php'); ?>
+                        <?php sidebarLink('cobranzas-revision.php?historial=1', 'Historial de cargas', 'H', $page === 'cobranzas-revision.php'); ?>
                     </div>
                 </details>
             <?php endif; ?>
@@ -191,7 +192,7 @@ function portalStart(string $title): void
         </form>
     </aside>
     <div class="portal-content">
-        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php'): ?>
+        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php' && $page !== 'cobranzas-revision.php'): ?>
         <header class="portal-header">
             <?php portalBrand(); ?>
             <div class="portal-heading">
@@ -200,7 +201,7 @@ function portalStart(string $title): void
             </div>
         </header>
         <?php endif; ?>
-        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php'], true) ? ' class="clients-main"' : ''))) ?>>
+        <main<?= $page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php'], true) ? ' class="clients-main"' : ''))) ?>>
     <?php
 }
 

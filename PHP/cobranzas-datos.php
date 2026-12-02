@@ -27,6 +27,18 @@ function dineroCobranzas(mixed $value, string $currency): string
     return ($currency === 'PEN' ? 'S/ ' : 'US$ ') . number_format((float) $value, 2, '.', ',');
 }
 
+function etiquetasResumenCobranzas(): array
+{
+    return [
+        'cargos' => 'Cargos originales (sin descontar abonos)',
+        'abonos' => 'Abonos totales',
+        'saldo_neto' => 'Saldo total (como en el Excel)',
+        'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
+        'por_vencer' => 'Deudas por vencer (incluye hoy)',
+        'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
+    ];
+}
+
 function fechaPeriodoCobranzas(string $currency): string
 {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';

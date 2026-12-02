@@ -50,7 +50,7 @@ function cobranzaDecimal(int $cents): string
     return ($cents < 0 ? '-' : '') . intdiv(abs($cents), 100) . '.' . str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
 }
 
-function importarCobranzas(PDO $db, array $file, int $userId): int
+function prepararCobranzas(PDO $db, array $file): array
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)
         || !is_uploaded_file($file['tmp_name']) || !is_int($file['size'] ?? null)
@@ -187,13 +187,45 @@ function importarCobranzas(PDO $db, array $file, int $userId): int
             throw new InvalidArgumentException('El reporte no contiene documentos o un total general válido.');
         }
         $filename = cobranzaTexto(basename(str_replace('\\', '/', (string) $file['name'])), 255, 0, true);
+        $latest = $db->query('SELECT MAX(id) FROM cobranzas_importaciones')->fetchColumn();
+        return ['archivo' => $filename, 'huella' => $hash, 'desde' => $from, 'hasta' => $to, 'filas' => $rows, 'base' => $latest === null ? null : (int) $latest];
+    } finally {
+        $spreadsheet->disconnectWorksheets();
+    }
+}
+
+function aplicarCobranzas(PDO $db, array $prepared, int $userId): int
+{
+    $lock = $db->query("SELECT GET_LOCK('smart_business_cobranzas_importacion', 10)")->fetchColumn();
+    if ((int) $lock !== 1) {
+        throw new RuntimeException('No se pudo obtener el bloqueo de importación.');
+    }
+    try {
+        $latest = $db->query('SELECT MAX(id) FROM cobranzas_importaciones')->fetchColumn();
+        $latestId = $latest === null ? null : (int) $latest;
+        if ($latestId !== $prepared['base']) {
+            throw new InvalidArgumentException('La cartera cambió desde la revisión. Vuelve a subir el reporte para compararlo con la carga actual.');
+        }
+        if ($latestId !== null) {
+            $previous = $db->prepare('SELECT desde, hasta FROM cobranzas_importaciones WHERE id = ?');
+            $previous->execute([$latestId]);
+            $range = $previous->fetch();
+            if ($range === false || $prepared['desde'] > $range['desde'] || $prepared['hasta'] < $range['hasta']) {
+                throw new InvalidArgumentException('El rango del reporte debe cubrir el rango de la carga anterior. Genera un reporte completo y vuelve a subirlo.');
+            }
+        }
+        $duplicate = $db->prepare('SELECT id FROM cobranzas_importaciones WHERE huella = ?');
+        $duplicate->execute([$prepared['huella']]);
+        if ($duplicate->fetchColumn() !== false) {
+            throw new InvalidArgumentException('Este archivo ya fue importado. Puedes consultarlo en el historial.');
+        }
         $db->beginTransaction();
         try {
             $statement = $db->prepare('INSERT INTO cobranzas_importaciones (archivo, huella, desde, hasta, registros, usuario_id) VALUES (?, ?, ?, ?, ?, ?)');
-            $statement->execute([$filename, $hash, $from, $to, count($rows), $userId]);
+            $statement->execute([$prepared['archivo'], $prepared['huella'], $prepared['desde'], $prepared['hasta'], count($prepared['filas']), $userId]);
             $id = (int) $db->lastInsertId();
             $statement = $db->prepare('INSERT INTO cobranzas_documentos (importacion_id, fila, cliente_codigo, cliente_nombre, emision, recepcion, vencimiento_documento, eta, vencimiento, documento, orden, master, house, orden_compra, referencia, tipo_cambio, cargo_pen, abono_pen, saldo_pen, cargo_usd, abono_usd, saldo_usd) VALUES (' . implode(', ', array_fill(0, 22, '?')) . ')');
-            foreach ($rows as $data) {
+            foreach ($prepared['filas'] as $data) {
                 $statement->execute([$id, ...$data]);
             }
             $db->commit();
@@ -203,6 +235,6 @@ function importarCobranzas(PDO $db, array $file, int $userId): int
         }
         return $id;
     } finally {
-        $spreadsheet->disconnectWorksheets();
+        $db->query("SELECT RELEASE_LOCK('smart_business_cobranzas_importacion')");
     }
 }

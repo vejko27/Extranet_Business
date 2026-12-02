@@ -330,6 +330,10 @@ th { color: #536a73; }
 .recurring-filters, .recurring-list { padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(32,61,72,.05); }
 .recurring-filters h2, .recurring-list h2 { margin: 0 0 10px; font-size: 16px; }
 .recurring-filters p { margin: 0; font-size: 13px; }
+.collections-review-list details { margin-top: 10px; padding: 12px; border: 1px solid #e4eaec; border-radius: 8px; }
+.collections-review-list summary { color: #006d88; font-weight: 600; cursor: pointer; }
+.collections-review-form label { margin-bottom: 14px; }
+.collections-review-form button { margin-right: 8px; }
 .recurring-table { min-width: 1050px; }
 .recurring-table-all-currencies { min-width: 1450px; }
 .recurring-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
@@ -383,11 +387,13 @@ th { color: #536a73; }
     .sidebar-collapsed .sidebar-icon { display: none; }
     .sidebar-collapsed .sidebar-brand strong { display: block; }
     .sidebar-collapsed .sidebar-group-chevron { display: inline; }
-    .sidebar-submenu, .sidebar-collapsed .sidebar-submenu { padding-left: 10px; }
-    .sidebar-nav { flex-direction: row; flex-wrap: wrap; padding-top: 10px; }
-    .sidebar-link, .sidebar-collapsed .sidebar-link { min-height: 44px; justify-content: flex-start; padding: 8px 9px; }
-    .sidebar-logout { margin: 5px 0 0; padding: 0; }
-    .sidebar-logout .sidebar-link { width: auto; }
+    .sidebar-nav { max-height: 60vh; flex-direction: column; gap: 4px; padding: 14px 4px 4px; overflow-y: auto; overscroll-behavior: contain; }
+    .sidebar-link, .sidebar-collapsed .sidebar-link { min-height: 44px; justify-content: flex-start; padding: 10px 12px; }
+    .sidebar-group[open] > .sidebar-group-heading { color: #fff; background: rgba(255,255,255,.08); }
+    .sidebar-group[open] > .sidebar-group-heading .sidebar-group-chevron { transform: rotate(180deg); }
+    .sidebar-submenu, .sidebar-collapsed .sidebar-submenu { margin: 4px 0 4px 16px; padding: 0 0 0 10px; border-left: 1px solid rgba(255,255,255,.25); }
+    .sidebar-logout { margin: 10px 0 0; padding: 10px 4px 0; border-top: 1px solid rgba(255,255,255,.15); }
+    .sidebar-logout .sidebar-link { width: 100%; }
     input:not([type=checkbox]):not([type=hidden]), select, textarea,
     .users-fields input:not([type=checkbox]):not([type=hidden]), .users-fields select { font-size: 16px; }
 }

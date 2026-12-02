@@ -129,6 +129,7 @@ portalStart('Cobranzas');
     <p class="collections-notice">Todavía no hay datos. Sube un reporte en <a href="cobros-recurrentes.php">Clientes por Cobrar</a>.</p>
 <?php else: ?>
 <p class="collections-notice" role="status">Período: <?= e($periodLabel) ?>. Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>, cargado el <?= e($load['creado_en']) ?>. Los saldos corresponden a esa carga; el estado de vencimiento se calcula a la fecha actual.</p>
+<?php $summaryLabels = etiquetasResumenCobranzas(); ?>
 <?php foreach ($dashboards as $dashboardCurrency => $dashboard):
     $summary = $dashboard['summary'];
     $clientCount = $dashboard['clientCount'];
@@ -142,7 +143,7 @@ portalStart('Cobranzas');
 ?>
 <?php if ($currency === 'TODOS'): ?><h2 class="collections-currency-heading"><?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?></h2><?php endif; ?>
 <section class="collections-stats" aria-label="Indicadores de cobranza">
-    <?php foreach (['deuda' => 'Deuda positiva', 'vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor', 'cargos' => 'Cargos del reporte', 'abonos' => 'Abonos del reporte'] as $key => $label): ?>
+    <?php foreach ($summaryLabels as $key => $label): ?>
         <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $dashboardCurrency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
 </section>
