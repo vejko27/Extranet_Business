@@ -107,6 +107,38 @@ if (portalShell && sidebarToggle) {
         filterClients();
     }
 
+    const collectionsClientSelect = document.getElementById("collections-client-select");
+    const collectionsClientSearch = document.getElementById("collections-client-search");
+    const collectionsClientOptions = document.getElementById("collections-client-options");
+    const collectionsClientLabel = document.getElementById("collections-client-label");
+    const collectionsClientHelp = document.getElementById("collections-client-help");
+
+    if (collectionsClientSelect && collectionsClientSearch && collectionsClientOptions && collectionsClientLabel && collectionsClientHelp) {
+        const clients = Array.from(collectionsClientSelect.options)
+            .filter((option) => option.value !== "")
+            .map((option) => ({ code: option.value, label: option.textContent }));
+        clients.forEach((client) => {
+            const option = document.createElement("option");
+            option.value = client.label;
+            collectionsClientOptions.appendChild(option);
+        });
+
+        const selected = clients.find((client) => client.code === collectionsClientSelect.value);
+        collectionsClientSearch.value = selected ? selected.label : "";
+        collectionsClientSearch.addEventListener("input", () => {
+            const value = collectionsClientSearch.value.trim();
+            const client = clients.find((item) => item.label === value || item.code === value);
+            collectionsClientSelect.value = client ? client.code : "";
+            collectionsClientSearch.setCustomValidity(value !== "" && !client
+                ? "Selecciona un cliente de la lista o borra la búsqueda."
+                : "");
+        });
+        collectionsClientLabel.htmlFor = collectionsClientSearch.id;
+        collectionsClientSelect.hidden = true;
+        collectionsClientSearch.hidden = false;
+        collectionsClientHelp.hidden = false;
+    }
+
     document.querySelectorAll("form[data-confirm]").forEach((form) => {
         form.addEventListener("submit", (event) => {
             if (!window.confirm(form.dataset.confirm)) {

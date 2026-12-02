@@ -116,9 +116,9 @@ function portalStart(string $title): void
             <?php endif; ?>
             <?php if ($canViewCollections): ?>
                 <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php'], true) ? ' open' : '' ?>>
-                    <summary class="sidebar-link sidebar-group-heading" aria-label="Cobranzas">
+                    <summary class="sidebar-link sidebar-group-heading" aria-label="Cobranza Básica">
                         <span class="sidebar-icon" aria-hidden="true">C</span>
-                        <span class="sidebar-label">Cobranzas</span>
+                        <span class="sidebar-label">Cobranza Básica</span>
                         <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
                     </summary>
                     <div class="sidebar-submenu">

@@ -51,7 +51,7 @@ $search = $_GET['buscar'] ?? '';
 $state = $_GET['estado'] ?? 'todos';
 $year = $_GET['anio'] ?? 'todos';
 $pageValue = $_GET['pagina'] ?? '1';
-if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
+if (!is_string($currency) || !in_array($currency, ['PEN', 'USD', 'TODOS'], true)
     || !is_string($search) || mb_strlen($search) > 100
     || !is_string($state) || !in_array($state, ['todos', 'vencido', 'por_vencer', 'sin_vencimiento', 'favor'], true)
     || !is_string($year) || ($year !== 'todos' && (preg_match('/\A[0-9]{4}\z/', $year) !== 1 || (int) $year < 1000))
@@ -65,22 +65,35 @@ $imported = $load !== null && ($_SESSION['cobranzas_importada'] ?? null) === (in
 unset($_SESSION['cobranzas_importada']);
 $rows = [];
 $count = 0;
-$summary = null;
+$summaries = [];
+$currencies = [];
 $years = [];
+$clientOptions = [];
 if ($load !== null) {
-    $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
-    $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
-    $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
+    $allCurrencies = $currency === 'TODOS';
+    $currencies = $allCurrencies ? ['PEN', 'USD'] : [$currency];
+    $balance = $currency === 'USD' ? 'saldo_usd' : 'saldo_pen';
+    $charge = $currency === 'USD' ? 'cargo_usd' : 'cargo_pen';
+    $credit = $currency === 'USD' ? 'abono_usd' : 'abono_pen';
     $start = $year === 'todos' ? null : $year . '-01-01';
     $end = $year === 'todos' || $year === '9999' ? null : sprintf('%04d-01-01', (int) $year + 1);
-    [$where, $params] = filtrosDocumentosCobranzas((int) $load['id'], $currency, $start, $end, $search, $state);
     try {
-        $years = aniosCobranzas($db, (int) $load['id'], $currency);
+        $clientOptions = clientesCobranzas($db, (int) $load['id']);
+        foreach ($currencies as $summaryCurrency) {
+            $years = array_merge($years, aniosCobranzas($db, (int) $load['id'], $summaryCurrency));
+            $summaries[$summaryCurrency] = resumenCobranzas($db, (int) $load['id'], $summaryCurrency, $start, $end, $search, $state);
+        }
+        $years = array_values(array_unique($years));
+        rsort($years, SORT_NUMERIC);
         if ($year !== 'todos' && !in_array((int) $year, $years, true)) {
             $years[] = (int) $year;
             rsort($years, SORT_NUMERIC);
         }
-        $summary = resumenCobranzas($db, (int) $load['id'], $currency, $start, $end, $search, $state);
+        if ($allCurrencies) {
+            [$where, $params] = filtrosDocumentosTodasMonedasCobranzas((int) $load['id'], $start, $end, $search, $state);
+        } else {
+            [$where, $params] = filtrosDocumentosCobranzas((int) $load['id'], $currency, $start, $end, $search, $state);
+        }
         $statement = $db->prepare("SELECT COUNT(*) FROM cobranzas_documentos WHERE $where");
         $statement->execute($params);
         $count = (int) $statement->fetchColumn();
@@ -94,6 +107,11 @@ if ($load !== null) {
         exit('No fue posible consultar los documentos de cobranza.');
     }
 }
+
+$statusForBalance = static function (array $item, string $balanceColumn): string {
+    $amount = (float) $item[$balanceColumn];
+    return $amount < 0 ? 'Saldo a favor' : ($amount == 0 ? 'Sin saldo' : ($item['vencimiento_documento'] === null ? 'Sin vencimiento' : ((int) $item['dias_vencidos'] > 0 ? 'Vencido ' . (int) $item['dias_vencidos'] . ' días' : ((int) $item['dias_vencidos'] === 0 ? 'Vence hoy' : 'Por vencer'))));
+};
 
 portalStart('Clientes por Cobrar');
 ?>
@@ -118,41 +136,70 @@ portalStart('Clientes por Cobrar');
     <p class="collections-notice">Aún no hay una cartera importada.</p>
 <?php else: ?>
 <p class="collections-notice">Reporte del <?= e($load['desde']) ?> al <?= e($load['hasta']) ?>; cargado el <?= e($load['creado_en']) ?>. Los vencimientos se calculan con la columna D a la fecha actual sobre los saldos de esta carga; la cartera puede haber cambiado desde la exportación.</p>
+<aside class="cobranzas-info" aria-labelledby="cobranzas-info-title">
+    <strong id="cobranzas-info-title" class="cobranzas-info-title">Documentos emitidos por SINTAD</strong>
+    <p>Se identifican con estas letras:</p>
+    <ul class="cobranzas-info-codes">
+        <li><span>F</span> Facturas</li>
+        <li><span>Z</span> Reembolsables</li>
+        <li><span>B</span> Boletas</li>
+        <li><span>C</span> Notas de crédito</li>
+        <li><span>D</span> Notas de débito</li>
+    </ul>
+    <p>En los saldos a favor, el número de asiento contable sigue esta estructura: <code>26-00/10-0400028</code>. En este ejemplo, los dos primeros dígitos corresponden al año (<mark>26</mark>) y los dos dígitos después de la barra corresponden al mes (<mark>10</mark>). Así se identifica el anticipo y el año y mes al que corresponde.</p>
+</aside>
 <form method="get" class="card recurring-filters recurring-search">
     <label>Carga
         <select name="carga"><?php foreach ($loads as $item): ?><option value="<?= (int) $item['id'] ?>"<?= (int) $item['id'] === (int) $load['id'] ? ' selected' : '' ?>><?= e($item['creado_en'] . ' — ' . $item['archivo']) ?></option><?php endforeach; ?></select>
     </label>
-    <label>Moneda <select name="moneda"><option value="PEN"<?= $currency === 'PEN' ? ' selected' : '' ?>>Soles</option><option value="USD"<?= $currency === 'USD' ? ' selected' : '' ?>>Dólares</option></select></label>
+    <label>Moneda <select name="moneda"><option value="PEN"<?= $currency === 'PEN' ? ' selected' : '' ?>>Soles</option><option value="USD"<?= $currency === 'USD' ? ' selected' : '' ?>>Dólares</option><option value="TODOS"<?= $currency === 'TODOS' ? ' selected' : '' ?>>Todos</option></select></label>
     <label>Año <select name="anio"><option value="todos">Todos</option><?php foreach ($years as $optionYear): ?><option value="<?= $optionYear ?>"<?= $year === (string) $optionYear ? ' selected' : '' ?>><?= $optionYear ?></option><?php endforeach; ?></select></label>
-    <label>Buscar cliente, código, documento u orden <input type="search" name="buscar" value="<?= e($search) ?>" maxlength="100"></label>
+    <label>Buscar cliente, RUC/código, documento u orden <input type="search" name="buscar" value="<?= e($search) ?>" maxlength="100" list="cobranzas-clientes"></label>
+    <datalist id="cobranzas-clientes">
+        <?php foreach ($clientOptions as $client): ?><option value="<?= e($client['cliente_codigo']) ?>" label="<?= e($client['cliente_nombre']) ?>"></option><?php endforeach; ?>
+    </datalist>
     <label>Estado <select name="estado"><option value="todos">Todos</option><option value="vencido"<?= $state === 'vencido' ? ' selected' : '' ?>>Vencidos</option><option value="por_vencer"<?= $state === 'por_vencer' ? ' selected' : '' ?>>Por vencer</option><option value="sin_vencimiento"<?= $state === 'sin_vencimiento' ? ' selected' : '' ?>>Sin vencimiento</option><option value="favor"<?= $state === 'favor' ? ' selected' : '' ?>>Saldos a favor</option></select></label>
     <button type="submit">Consultar</button>
 </form>
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
-<p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.</p>
-<section class="collections-stats" aria-label="Resumen de la cartera">
-    <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['deuda'], $currency)) ?></strong><span>Total General del Cliente</span></div></article>
-    <?php if ($currency === 'PEN'): ?>
-        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $currency)) ?></strong><span>Deuda Total por Cobrar</span></div></article>
-    <?php endif; ?>
-    <?php foreach (['vencido' => 'Vencido', 'por_vencer' => 'No vencido (incluye hoy)', 'sin_vencimiento' => 'Deuda sin vencimiento', 'favor' => 'Saldos a favor / Abono'] as $key => $label): ?>
-        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $currency)) ?></strong><span><?= e($label) ?></span></div></article>
+<p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.<?php if ($allCurrencies): ?> Los importes en soles y dólares se resumen por separado.<?php endif; ?></p>
+<p class="collections-notice"><strong>Cómo leer el resumen:</strong> el saldo total es la suma de los saldos del reporte: total de deudas menos saldos a favor. Si los saldos a favor son mayores, el saldo total será negativo. Las tarjetas de vencimiento desglosan el total de deudas; no se suman nuevamente al saldo total.</p>
+<section class="collections-currency-summaries" aria-label="Resumen de la cartera por moneda">
+    <?php foreach ($currencies as $summaryCurrency):
+        $summary = $summaries[$summaryCurrency];
+    ?>
+    <div class="collections-currency-summary">
+        <?php if ($allCurrencies): ?><h3><?= $summaryCurrency === 'PEN' ? 'Soles' : 'Dólares' ?></h3><?php endif; ?>
+        <div class="collections-stats">
+            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['deuda'], $summaryCurrency)) ?></strong><span>Total de deudas (sin descontar saldos a favor)</span></div></article>
+            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['favor'], $summaryCurrency)) ?></strong><span>Saldos a favor (se restan)</span></div></article>
+            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $summaryCurrency)) ?></strong><span>Saldo total (como en el Excel)</span></div></article>
+            <?php foreach (['vencido' => 'Deudas vencidas', 'por_vencer' => 'Deudas por vencer (incluye hoy)', 'sin_vencimiento' => 'Deudas sin fecha de vencimiento'] as $key => $label): ?>
+                <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $summaryCurrency)) ?></strong><span><?= e($label) ?></span></div></article>
+            <?php endforeach; ?>
+        </div>
+    </div>
     <?php endforeach; ?>
 </section>
 <section class="card recurring-list">
     <h2>Documentos (<?= $count ?>)</h2>
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas.</p>
     <div class="table-wrap" role="region" aria-label="Listado de documentos" tabindex="0">
-        <table class="recurring-table">
-            <thead><tr><th>Cliente / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><th>Referencia</th></tr></thead>
+        <table class="recurring-table<?= $allCurrencies ? ' recurring-table-all-currencies' : '' ?>">
+            <thead><tr><th>Cliente / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado<?= $allCurrencies ? ' (S/ y US$)' : '' ?></th><?php if ($allCurrencies): ?><th>Cargo (S/)</th><th>Abono (S/)</th><th>Saldo (S/)</th><th>Cargo (US$)</th><th>Abono (US$)</th><th>Saldo (US$)</th><?php else: ?><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><?php endif; ?><th>Referencia</th></tr></thead>
             <tbody><?php foreach ($rows as $item):
-                $amount = (float) $item[$balance];
-                $status = $amount < 0 ? 'Saldo a favor' : ($amount == 0 ? 'Sin saldo' : ($item['vencimiento_documento'] === null ? 'Sin vencimiento' : ((int) $item['dias_vencidos'] > 0 ? 'Vencido ' . (int) $item['dias_vencidos'] . ' días' : ((int) $item['dias_vencidos'] === 0 ? 'Vence hoy' : 'Por vencer'))));
+                $status = $statusForBalance($item, $balance);
             ?><tr>
                 <td><?= e($item['cliente_nombre']) ?><br><small><?= e($item['cliente_codigo']) ?></small></td>
                 <td><?= e($item['documento']) ?><br><small><?= e($item['orden']) ?></small></td>
-                <td><?= e($item['emision']) ?></td><td><?= $item['vencimiento_documento'] === null ? '—' : e($item['vencimiento_documento']) ?></td><td><?= e($status) ?></td>
-                <td><?= e(dineroCobranzas($item[$charge], $currency)) ?></td><td><?= e(dineroCobranzas($item[$credit], $currency)) ?></td><td><?= e(dineroCobranzas($amount, $currency)) ?></td>
+                <td><?= e($item['emision']) ?></td><td><?= $item['vencimiento_documento'] === null ? '—' : e($item['vencimiento_documento']) ?></td>
+                <td><?php if ($allCurrencies): ?><span class="recurring-currency-status"><strong>S/:</strong> <?= e($statusForBalance($item, 'saldo_pen')) ?></span><span class="recurring-currency-status"><strong>US$:</strong> <?= e($statusForBalance($item, 'saldo_usd')) ?></span><?php else: ?><?= e($status) ?><?php endif; ?></td>
+                <?php if ($allCurrencies): ?>
+                    <td><?= e(dineroCobranzas($item['cargo_pen'], 'PEN')) ?></td><td><?= e(dineroCobranzas($item['abono_pen'], 'PEN')) ?></td><td><?= e(dineroCobranzas($item['saldo_pen'], 'PEN')) ?></td>
+                    <td><?= e(dineroCobranzas($item['cargo_usd'], 'USD')) ?></td><td><?= e(dineroCobranzas($item['abono_usd'], 'USD')) ?></td><td><?= e(dineroCobranzas($item['saldo_usd'], 'USD')) ?></td>
+                <?php else: ?>
+                    <td><?= e(dineroCobranzas($item[$charge], $currency)) ?></td><td><?= e(dineroCobranzas($item[$credit], $currency)) ?></td><td><?= e(dineroCobranzas($item[$balance], $currency)) ?></td>
+                <?php endif; ?>
                 <td><?= e($item['referencia']) ?></td>
             </tr><?php endforeach; ?></tbody>
         </table>

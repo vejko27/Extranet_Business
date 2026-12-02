@@ -110,4 +110,107 @@ if ((float) $filtered['saldo_neto'] !== 7697.92 || (float) $filtered['deuda'] !=
     throw new RuntimeException('El resumen no respeta los filtros de cliente, año y estado.');
 }
 
+[$bothCurrencyWhere, $bothCurrencyParams] = filtrosDocumentosTodasMonedasCobranzas(1, '2026-01-01', '2027-01-01', '', 'favor');
+$bothCurrencyStatement = $db->prepare("SELECT COUNT(*) FROM cobranzas_documentos WHERE $bothCurrencyWhere");
+$bothCurrencyStatement->execute($bothCurrencyParams);
+if ((int) $bothCurrencyStatement->fetchColumn() !== 2) {
+    throw new RuntimeException('El filtro de ambas monedas debe incluir los documentos que califican en PEN o USD.');
+}
+[$bothCurrencySearchWhere, $bothCurrencySearchParams] = filtrosDocumentosTodasMonedasCobranzas(1, null, null, 'Beta', 'favor');
+$bothCurrencySearchStatement = $db->prepare("SELECT COUNT(*) FROM cobranzas_documentos WHERE $bothCurrencySearchWhere");
+$bothCurrencySearchStatement->execute($bothCurrencySearchParams);
+if ((int) $bothCurrencySearchStatement->fetchColumn() !== 1) {
+    throw new RuntimeException('La búsqueda debe respetarse al combinar los filtros de ambas monedas.');
+}
+
+$insert->execute([7, 'A', 'Cliente A', '2026-03-01', '2026-03-15', '2026-03-15', 100, 0, 100, 0, 5, -5]);
+$insert->execute([7, 'AA', 'Cliente AA', '2026-03-01', '2026-03-15', '2026-03-15', 300, 0, 300, 50, 0, 50]);
+$insert->execute([7, 'A', 'Cliente A', '2026-04-01', '2026-04-15', '2026-04-15', 20, 0, 20, 0, 0, 0]);
+$clientOptions = clientesCobranzas($db, 7);
+$clientPen = resumenCobranzas($db, 7, 'PEN', '2026-03-01', '2026-04-01', '', 'todos', 'A');
+$clientUsd = resumenCobranzas($db, 7, 'USD', '2026-03-01', '2026-04-01', '', 'todos', 'A');
+$clientRows = clientesConDeudaCobranzas($db, 7, 'PEN', '2026-03-01', '2026-04-01', 'A');
+$clientAnnual = resumenCobranzas($db, 7, 'PEN', '2026-01-01', '2027-01-01', '', 'todos', 'A');
+if (count($clientOptions) !== 2 || (float) $clientPen['deuda'] !== 100.0
+    || (float) $clientUsd['favor'] !== 5.0 || (float) $clientUsd['deuda'] !== 0.0
+    || count($clientRows) !== 1 || $clientRows[0]['cliente_codigo'] !== 'A'
+    || (float) $clientAnnual['deuda'] !== 120.0
+) {
+    throw new RuntimeException('El filtro de cliente debe usar el código exacto en ambas monedas y períodos.');
+}
+
+$db->exec("UPDATE cobranzas_documentos SET documento = CASE
+    WHEN cliente_codigo = 'AA' THEN 'F-AA'
+    WHEN emision = '2026-04-01' THEN 'F-ABRIL'
+    ELSE 'F-A' END WHERE importacion_id = 7");
+$insert->execute([7, 'A', 'Cliente A', '2026-03-02', '2026-03-15', '2026-03-15', 0, 3, -3, 0, 0, 0]);
+$db->exec("UPDATE cobranzas_documentos SET documento = 'C-ABONO' WHERE importacion_id = 7 AND emision = '2026-03-02'");
+$marchClients = clientesConDeudaCobranzas($db, 7, 'PEN', '2026-03-01', '2026-04-01');
+$marchDocuments = documentosClientesConDeudaCobranzas($db, 7, 'PEN', '2026-03-01', '2026-04-01', $marchClients);
+foreach ($marchClients as $index => $client) {
+    $expectedDocument = $client['cliente_codigo'] === 'A' ? 'F-A' : 'F-AA';
+    if ($marchDocuments[$index] !== [$expectedDocument]) {
+        throw new RuntimeException('Los documentos deben coincidir con el cliente, período y saldos positivos.');
+    }
+}
+$dollarClients = clientesConDeudaCobranzas($db, 7, 'USD', '2026-03-01', '2026-04-01');
+$dollarDocuments = documentosClientesConDeudaCobranzas($db, 7, 'USD', '2026-03-01', '2026-04-01', $dollarClients);
+if (count($dollarClients) !== 1 || $dollarClients[0]['cliente_codigo'] !== 'AA'
+    || $dollarDocuments[0] !== ['F-AA']
+    || documentosClientesConDeudaCobranzas($db, 7, 'PEN', '2026-03-01', '2026-04-01', []) !== []
+) {
+    throw new RuntimeException('Los documentos deben corresponder a la moneda y a los clientes visibles.');
+}
+
+foreach ([
+    [8, 'A', 'Cliente A', '2023-02-01', '2024-03-05', '2024-03-05', 10, 0, 10, 0, 0, 0],
+    [8, 'A', 'Cliente A', '2025-03-01', '2025-03-10', '2025-03-10', 20, 0, 20, 5, 0, 5],
+    [8, 'A', 'Cliente A', '2025-04-01', '2025-04-10', '2025-04-10', 40, 0, 40, 7, 0, 7],
+    [8, 'A', 'Cliente A', '2024-03-06', '2024-04-10', '2024-04-10', 0, 4, -4, 0, 2, -2],
+    [8, 'B', 'Cliente B', '2022-03-01', '2022-03-10', '2022-03-10', 8, 0, 8, 0, 0, 0],
+] as $row) {
+    $insert->execute($row);
+}
+$db->exec("UPDATE cobranzas_documentos SET documento = CONCAT('F-', emision) WHERE importacion_id = 8");
+$allYears = resumenCobranzas($db, 8, 'PEN');
+$allMarch = resumenCobranzas($db, 8, 'PEN', null, null, '', 'todos', null, 3);
+$clientMarch = resumenCobranzas($db, 8, 'PEN', null, null, '', 'todos', 'A', 3);
+$dollarMarch = resumenCobranzas($db, 8, 'USD', null, null, '', 'todos', null, 3);
+$allYearsClients = clientesConDeudaCobranzas($db, 8, 'PEN', null, null, 'A');
+$allYearsDocuments = documentosClientesConDeudaCobranzas($db, 8, 'PEN', null, null, $allYearsClients);
+$dollarMarchClients = clientesConDeudaCobranzas($db, 8, 'USD', null, null, 'A', 3);
+$dollarMarchDocuments = documentosClientesConDeudaCobranzas($db, 8, 'USD', null, null, $dollarMarchClients, 3);
+$marchAllYearsClients = clientesConDeudaCobranzas($db, 8, 'PEN', null, null, null, 3);
+$marchAllYearsDocuments = documentosClientesConDeudaCobranzas($db, 8, 'PEN', null, null, $marchAllYearsClients, 3);
+$documentsByClient = [];
+foreach ($marchAllYearsClients as $index => $client) {
+    $documentsByClient[$client['cliente_codigo']] = $marchAllYearsDocuments[$index];
+}
+if ((float) $allYears['deuda'] !== 78.0 || (float) $allMarch['deuda'] !== 38.0
+    || (float) $allMarch['favor'] !== 4.0 || (float) $clientMarch['deuda'] !== 30.0
+    || (float) $dollarMarch['deuda'] !== 5.0 || (float) $dollarMarch['favor'] !== 2.0
+    || count($allYearsClients) !== 1 || (float) $allYearsClients[0]['deuda'] !== 70.0
+    || $allYearsDocuments[0] !== ['F-2023-02-01', 'F-2025-03-01', 'F-2025-04-01']
+    || count($dollarMarchClients) !== 1 || $dollarMarchDocuments[0] !== ['F-2025-03-01']
+    || count($marchAllYearsClients) !== 2
+    || ($documentsByClient['A'] ?? null) !== ['F-2023-02-01', 'F-2025-03-01']
+    || ($documentsByClient['B'] ?? null) !== ['F-2022-03-01']
+) {
+    throw new RuntimeException('Todos los años y el mes seleccionado deben coincidir en resúmenes, clientes y documentos.');
+}
+
+$db->exec("INSERT INTO cobranzas_documentos
+    (importacion_id, cliente_codigo, cliente_nombre, emision, vencimiento_documento, vencimiento,
+     cargo_pen, abono_pen, saldo_pen, cargo_usd, abono_usd, saldo_usd)
+    SELECT 6, 'H', 'Antigüedad', CURDATE(), DATE_SUB(CURDATE(), INTERVAL dias DAY), CURDATE(), monto, 0, monto, 0, 0, 0
+    FROM (SELECT 0 AS dias, 1 AS monto UNION ALL SELECT 30, 2 UNION ALL SELECT 31, 4
+          UNION ALL SELECT 60, 8 UNION ALL SELECT 61, 16 UNION ALL SELECT 90, 32
+          UNION ALL SELECT 91, 64 UNION ALL SELECT 180, 128 UNION ALL SELECT 181, 256) AS rangos");
+$aging = resumenCobranzas($db, 6, 'PEN');
+foreach (['por_vencer' => 1, 'atraso_1_30' => 2, 'atraso_31_60' => 12, 'atraso_61_90' => 48, 'atraso_91_180' => 192, 'atraso_mas_180' => 256, 'atraso_mas_90' => 448] as $key => $expected) {
+    if ((float) $aging[$key] !== (float) $expected) {
+        throw new RuntimeException("Rango de antigüedad incorrecto para $key.");
+    }
+}
+
 echo "Fechas y saldos de cobranzas: OK\n";
