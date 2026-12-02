@@ -106,11 +106,13 @@ portalStart('Historial de cargas');
 <?php endif; ?>
 <p class="collections-notice">Las ausencias con deuda positiva se señalan como <strong>pago inferido</strong>, no confirmado. No se crean abonos ni se modifica la carga anterior. Cambios de código o número de documento pueden aparecer como una ausencia y un documento nuevo.</p>
 <?php if (!$pending && $baseId === null): ?><p class="collections-notice">Esta carga no tiene una carga anterior para comparar.</p><?php endif; ?>
-<section class="card recurring-list">
-    <h2>Clientes nuevos (<?= count($changes['clientes_nuevos']) ?>)</h2>
-    <?php if ($changes['clientes_nuevos']): ?>
-    <ul><?php foreach ($changes['clientes_nuevos'] as $code => $name): ?><li><?= e($name . ' (' . $code . ')') ?></li><?php endforeach; ?></ul>
-    <?php else: ?><p>No hay clientes nuevos.</p><?php endif; ?>
+<section class="card recurring-list collections-review-list">
+    <details>
+        <summary>Clientes nuevos (<?= count($changes['clientes_nuevos']) ?>)</summary>
+        <?php if ($changes['clientes_nuevos']): ?>
+        <ul><?php foreach ($changes['clientes_nuevos'] as $code => $name): ?><li><?= e($name . ' (' . $code . ')') ?></li><?php endforeach; ?></ul>
+        <?php else: ?><p>No hay clientes nuevos.</p><?php endif; ?>
+    </details>
 </section>
 <?php foreach (['nuevos' => 'Documentos nuevos', 'modificados' => 'Documentos modificados', 'ausentes' => 'Documentos ausentes'] as $type => $label): ?>
 <section class="card recurring-list collections-review-list">
