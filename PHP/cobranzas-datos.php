@@ -126,6 +126,25 @@ function filtrosDocumentosTodasMonedasCobranzas(int $loadId, ?string $start, ?st
     return [implode(' OR ', $conditions), $params];
 }
 
+function filtrosDetalleCobranzas(int $loadId, string $currency, ?string $start, ?string $end, string $search, string $state, string $detail): array
+{
+    [$where, $params] = filtrosDocumentosCobranzas($loadId, $currency, $start, $end, $search, $state);
+    $suffix = $currency === 'PEN' ? 'pen' : 'usd';
+    $balance = 'saldo_' . $suffix;
+    $conditions = [
+        'cargos' => "cargo_$suffix <> 0",
+        'abonos' => "abono_$suffix <> 0",
+        'saldo_neto' => "$balance <> 0",
+        'vencido' => "$balance > 0 AND vencimiento_documento < CURDATE()",
+        'por_vencer' => "$balance > 0 AND vencimiento_documento >= CURDATE()",
+        'sin_vencimiento' => "$balance > 0 AND vencimiento_documento IS NULL",
+    ];
+    if (!isset($conditions[$detail])) {
+        throw new InvalidArgumentException('Selecciona un detalle válido.');
+    }
+    return [$where . ' AND (' . $conditions[$detail] . ')', $params];
+}
+
 function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null, string $search = '', string $state = 'todos', ?string $clientCode = null, ?int $month = null): array
 {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';

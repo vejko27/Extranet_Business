@@ -51,11 +51,25 @@ $search = $_GET['buscar'] ?? '';
 $state = $_GET['estado'] ?? 'todos';
 $year = $_GET['anio'] ?? 'todos';
 $pageValue = $_GET['pagina'] ?? '1';
+$detail = $_GET['detalle'] ?? '';
+$detailCurrency = $_GET['detalle_moneda'] ?? '';
+$detailLabels = [
+    'cargos' => 'Cargos originales (sin descontar abonos)',
+    'abonos' => 'Abonos totales',
+    'saldo_neto' => 'Saldo total (como en el Excel)',
+    'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
+    'por_vencer' => 'Deudas por vencer (incluye hoy)',
+    'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
+];
 if (!is_string($currency) || !in_array($currency, ['PEN', 'USD', 'TODOS'], true)
     || !is_string($search) || mb_strlen($search) > 100
     || !is_string($state) || !in_array($state, ['todos', 'vencido', 'por_vencer', 'sin_vencimiento', 'favor'], true)
     || !is_string($year) || ($year !== 'todos' && (preg_match('/\A[0-9]{4}\z/', $year) !== 1 || (int) $year < 1000))
     || !is_string($pageValue) || !ctype_digit($pageValue) || (int) $pageValue < 1 || (int) $pageValue > 10000
+    || !is_string($detail) || ($detail !== '' && !isset($detailLabels[$detail]))
+    || !is_string($detailCurrency) || ($detail === '' && $detailCurrency !== '')
+    || ($detail !== '' && (!in_array($detailCurrency, ['PEN', 'USD'], true)
+        || ($currency !== 'TODOS' && $currency !== $detailCurrency)))
 ) {
     http_response_code(400);
     exit('Selecciona filtros válidos.');
@@ -89,7 +103,9 @@ if ($load !== null) {
             $years[] = (int) $year;
             rsort($years, SORT_NUMERIC);
         }
-        if ($allCurrencies) {
+        if ($detail !== '') {
+            [$where, $params] = filtrosDetalleCobranzas((int) $load['id'], $detailCurrency, $start, $end, $search, $state, $detail);
+        } elseif ($allCurrencies) {
             [$where, $params] = filtrosDocumentosTodasMonedasCobranzas((int) $load['id'], $start, $end, $search, $state);
         } else {
             [$where, $params] = filtrosDocumentosCobranzas((int) $load['id'], $currency, $start, $end, $search, $state);
@@ -163,7 +179,9 @@ portalStart('Clientes por Cobrar');
 </form>
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
 <p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.<?php if ($allCurrencies): ?> Los importes en soles y dólares se resumen por separado.<?php endif; ?></p>
-<p class="collections-notice"><strong>Cómo leer el resumen:</strong> el saldo total es la suma de los saldos del reporte: total de deudas menos saldos a favor. Si los saldos a favor son mayores, el saldo total será negativo. Las tarjetas de vencimiento desglosan el total de deudas; no se suman nuevamente al saldo total.</p>
+<p class="collections-notice"><strong>Cómo leer el resumen:</strong> los cargos originales y los abonos totales suman sus respectivas columnas del reporte. El saldo total suma los saldos del reporte, incluidos los saldos a favor. Las tarjetas de vencimiento desglosan los saldos positivos y no se suman nuevamente al saldo total.</p>
+<?php $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'anio' => $year, 'buscar' => $search, 'estado' => $state]; ?>
+<p class="collections-notice">Selecciona una tarjeta para ver los documentos que componen su importe.</p>
 <section class="collections-currency-summaries" aria-label="Resumen de la cartera por moneda">
     <?php foreach ($currencies as $summaryCurrency):
         $summary = $summaries[$summaryCurrency];
@@ -171,18 +189,18 @@ portalStart('Clientes por Cobrar');
     <div class="collections-currency-summary">
         <?php if ($allCurrencies): ?><h3><?= $summaryCurrency === 'PEN' ? 'Soles' : 'Dólares' ?></h3><?php endif; ?>
         <div class="collections-stats">
-            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['deuda'], $summaryCurrency)) ?></strong><span>Total de deudas (sin descontar saldos a favor)</span></div></article>
-            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['favor'], $summaryCurrency)) ?></strong><span>Saldos a favor (se restan)</span></div></article>
-            <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary['saldo_neto'], $summaryCurrency)) ?></strong><span>Saldo total (como en el Excel)</span></div></article>
-            <?php foreach (['vencido' => 'Deudas vencidas', 'por_vencer' => 'Deudas por vencer (incluye hoy)', 'sin_vencimiento' => 'Deudas sin fecha de vencimiento'] as $key => $label): ?>
-                <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $summaryCurrency)) ?></strong><span><?= e($label) ?></span></div></article>
+            <?php foreach ($detailLabels as $key => $label): ?>
+                <a class="collections-stat collections-stat-link<?= $detail === $key && $detailCurrency === $summaryCurrency ? ' is-selected' : '' ?>" href="?<?= e(http_build_query($baseQuery + ['detalle' => $key, 'detalle_moneda' => $summaryCurrency])) ?>#detalle-documentos"<?= $detail === $key && $detailCurrency === $summaryCurrency ? ' aria-current="true"' : '' ?>><div><strong><?= e(dineroCobranzas($summary[$key], $summaryCurrency)) ?></strong><span><?= e($label) ?></span></div></a>
             <?php endforeach; ?>
         </div>
     </div>
     <?php endforeach; ?>
 </section>
-<section class="card recurring-list">
+<section id="detalle-documentos" class="card recurring-list">
     <h2>Documentos (<?= $count ?>)</h2>
+    <?php if ($detail !== ''): ?>
+    <p>Detalle: <?= e($detailLabels[$detail]) ?> · <?= $detailCurrency === 'PEN' ? 'Soles' : 'Dólares' ?>. <a href="?<?= e(http_build_query($baseQuery)) ?>#detalle-documentos">Ver todos los documentos</a></p>
+    <?php endif; ?>
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas.</p>
     <div class="table-wrap" role="region" aria-label="Listado de documentos" tabindex="0">
         <table class="recurring-table<?= $allCurrencies ? ' recurring-table-all-currencies' : '' ?>">
@@ -205,11 +223,11 @@ portalStart('Clientes por Cobrar');
         </table>
     </div>
     <?php if (!$rows): ?><p class="recurring-empty">No se encontraron documentos para estos filtros.</p><?php endif; ?>
-    <?php $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'anio' => $year, 'buscar' => $search, 'estado' => $state]; ?>
+    <?php if ($detail !== '') { $baseQuery += ['detalle' => $detail, 'detalle_moneda' => $detailCurrency]; } ?>
     <div class="recurring-pagination">
-        <?php if ($pageNumber > 1): ?><a href="?<?= e(http_build_query($baseQuery + ['pagina' => $pageNumber - 1])) ?>">Anterior</a><?php endif; ?>
+        <?php if ($pageNumber > 1): ?><a href="?<?= e(http_build_query($baseQuery + ['pagina' => $pageNumber - 1])) ?>#detalle-documentos">Anterior</a><?php endif; ?>
         <span>Página <?= $pageNumber ?></span>
-        <?php if ($pageNumber * 50 < $count): ?><a href="?<?= e(http_build_query($baseQuery + ['pagina' => $pageNumber + 1])) ?>">Siguiente</a><?php endif; ?>
+        <?php if ($pageNumber * 50 < $count): ?><a href="?<?= e(http_build_query($baseQuery + ['pagina' => $pageNumber + 1])) ?>#detalle-documentos">Siguiente</a><?php endif; ?>
     </div>
 </section>
 <?php endif; ?>

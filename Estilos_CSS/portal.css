@@ -272,6 +272,9 @@ th { color: #536a73; }
 .collections-currency-summary > h3 { margin: 0 0 10px; color: #354e57; font-size: 15px; }
 .collections-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; }
 .collections-stat { display: flex; min-width: 0; min-height: 92px; align-items: center; gap: 12px; padding: 18px; border: 1px solid #e4eaec; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(32,61,72,.05); }
+.collections-stat-link { text-decoration: none; }
+.collections-stat-link:hover, .collections-stat-link.is-selected { border-color: #087f9d; }
+.collections-stat-link:focus-visible { outline: 3px solid #087f9d; outline-offset: 2px; }
 .collections-stat-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 9px; font-size: 20px; font-weight: 700; }
 .collections-icon-blue { color: #2563eb; background: #eff6ff; }
 .collections-icon-green { color: #15803d; background: #f0fdf4; }

@@ -123,6 +123,55 @@ if ((int) $bothCurrencySearchStatement->fetchColumn() !== 1) {
     throw new RuntimeException('La búsqueda debe respetarse al combinar los filtros de ambas monedas.');
 }
 
+$db->exec("INSERT INTO cobranzas_documentos
+    (importacion_id, cliente_codigo, cliente_nombre, emision, vencimiento_documento, vencimiento,
+     cargo_pen, abono_pen, saldo_pen, cargo_usd, abono_usd, saldo_usd)
+    VALUES
+    (9, 'A', 'Detalle A', CURDATE(), DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), 100, 40, 60, 11, 1, 10),
+    (9, 'A', 'Detalle A', CURDATE(), CURDATE(), CURDATE(), 20, 0, 20, 0, 0, 0),
+    (9, 'A', 'Detalle A', CURDATE(), NULL, CURDATE(), 15, 0, 15, 0, 0, 0),
+    (9, 'A', 'Detalle A', CURDATE(), CURDATE(), CURDATE(), 0, 10, -10, 0, 4, -4),
+    (9, 'A', 'Detalle A', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), CURDATE(), 10, 10, 0, 0, 0, 0),
+    (9, 'B', 'Detalle B', CURDATE(), CURDATE(), CURDATE(), 1000, 0, 1000, 0, 0, 0)");
+$detailSummary = resumenCobranzas($db, 9, 'PEN', null, null, 'Detalle A');
+foreach ([
+    'cargos' => ['cargo_pen', 4],
+    'abonos' => ['abono_pen', 3],
+    'saldo_neto' => ['saldo_pen', 4],
+    'vencido' => ['saldo_pen', 1],
+    'por_vencer' => ['saldo_pen', 1],
+    'sin_vencimiento' => ['saldo_pen', 1],
+] as $detail => [$column, $expectedCount]) {
+    [$detailWhere, $detailParams] = filtrosDetalleCobranzas(9, 'PEN', null, null, 'Detalle A', 'todos', $detail);
+    $detailStatement = $db->prepare("SELECT COUNT(*) AS documentos, COALESCE(SUM($column), 0) AS importe FROM cobranzas_documentos WHERE $detailWhere");
+    $detailStatement->execute($detailParams);
+    $detailResult = $detailStatement->fetch();
+    if ((int) $detailResult['documentos'] !== $expectedCount
+        || (float) $detailResult['importe'] !== (float) $detailSummary[$detail]
+    ) {
+        throw new RuntimeException("El detalle de $detail debe coincidir con el importe y los documentos de la tarjeta.");
+    }
+}
+[$usdWhere, $usdParams] = filtrosDetalleCobranzas(9, 'USD', null, null, 'Detalle A', 'todos', 'saldo_neto');
+$usdStatement = $db->prepare("SELECT COUNT(*) AS documentos, SUM(saldo_usd) AS importe FROM cobranzas_documentos WHERE $usdWhere");
+$usdStatement->execute($usdParams);
+$usdDetail = $usdStatement->fetch();
+[$favorWhere, $favorParams] = filtrosDetalleCobranzas(9, 'PEN', null, null, 'Detalle A', 'favor', 'abonos');
+$favorStatement = $db->prepare("SELECT COUNT(*) AS documentos, SUM(abono_pen) AS importe FROM cobranzas_documentos WHERE $favorWhere");
+$favorStatement->execute($favorParams);
+$favorDetail = $favorStatement->fetch();
+if ((int) $usdDetail['documentos'] !== 2 || (float) $usdDetail['importe'] !== 6.0
+    || (int) $favorDetail['documentos'] !== 1 || (float) $favorDetail['importe'] !== 10.0
+) {
+    throw new RuntimeException('El detalle debe respetar la moneda y el estado seleccionados.');
+}
+try {
+    filtrosDetalleCobranzas(9, 'PEN', null, null, '', 'todos', 'invalido');
+    throw new RuntimeException('Debe rechazarse un detalle inválido.');
+} catch (InvalidArgumentException $exception) {
+    // El detalle debe validarse antes de construir la consulta.
+}
+
 $insert->execute([7, 'A', 'Cliente A', '2026-03-01', '2026-03-15', '2026-03-15', 100, 0, 100, 0, 5, -5]);
 $insert->execute([7, 'AA', 'Cliente AA', '2026-03-01', '2026-03-15', '2026-03-15', 300, 0, 300, 50, 0, 50]);
 $insert->execute([7, 'A', 'Cliente A', '2026-04-01', '2026-04-15', '2026-04-15', 20, 0, 20, 0, 0, 0]);
