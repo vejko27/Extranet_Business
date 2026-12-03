@@ -83,6 +83,10 @@ portalStart('Inicio');
             </a>
         <?php endif; ?>
         <?php if ($isAdmin): ?>
+            <a class="dashboard-card" href="lector-pdf.php">
+                <strong>Lector de PDFs sin Nombre</strong>
+                <span>Detecta nombres para tus documentos y revísalos antes de descargarlos.</span>
+            </a>
             <a class="dashboard-card" href="permisos.php">
                 <strong>Roles y permisos</strong>
                 <span>Define los permisos de cada rol por módulo.</span>

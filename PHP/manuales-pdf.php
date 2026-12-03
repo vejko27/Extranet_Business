@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function ejecutarPoppler(string $pdf, string $programa, array $argumentos): string
+function binarioPoppler(string $programa): string
 {
     $directory = getenv('SMART_BUSINESS_POPPLER_DIR');
     if (!is_string($directory) || $directory === '') {
@@ -17,6 +17,12 @@ function ejecutarPoppler(string $pdf, string $programa, array $argumentos): stri
     if (!is_file($binary)) {
         throw new RuntimeException('No se encuentra el programa Poppler: ' . $programa);
     }
+    return $binary;
+}
+
+function ejecutarPoppler(string $pdf, string $programa, array $argumentos): string
+{
+    $binary = binarioPoppler($programa);
 
     $files = [];
     try {

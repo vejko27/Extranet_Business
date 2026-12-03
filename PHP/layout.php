@@ -90,6 +90,9 @@ function portalStart(string $title): void
         </div>
         <nav class="sidebar-nav" id="sidebar-nav" aria-label="Navegación principal">
             <?php sidebarLink('dashboard.php', 'Inicio', 'I', $page === 'dashboard.php'); ?>
+            <?php if ($isAdmin): ?>
+                <?php sidebarLink('lector-pdf.php', 'Lector de PDFs sin Nombre', 'L', $page === 'lector-pdf.php'); ?>
+            <?php endif; ?>
             <?php if ($canViewClients): ?>
                 <details class="sidebar-group"<?= $page === 'clientes.php' ? ' open' : '' ?>>
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Área Comercial">
