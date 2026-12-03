@@ -8,6 +8,7 @@ const lectorList = document.getElementById('lector-lista');
 const lectorStatus = document.getElementById('lector-estado');
 const lectorError = document.getElementById('lector-form-error');
 const lectorFolderSupported = 'webkitdirectory' in lectorFolder;
+let lectorPreviewUrls = [];
 
 if (!lectorFolderSupported) {
     lectorFolder.disabled = true;
@@ -45,6 +46,8 @@ lectorForm.addEventListener('submit', async (event) => {
     lectorFiles.disabled = true;
     lectorFolder.disabled = true;
     lectorResults.hidden = false;
+    lectorPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    lectorPreviewUrls = [];
     lectorList.replaceChildren();
 
     try {
@@ -56,6 +59,29 @@ lectorForm.addEventListener('submit', async (event) => {
             item.className = 'lector-result-item';
             const title = document.createElement('h3');
             title.textContent = file.webkitRelativePath || file.name;
+            const previewUrl = URL.createObjectURL(new Blob([file], { type: 'application/pdf' }));
+            lectorPreviewUrls.push(previewUrl);
+            const preview = document.createElement('a');
+            preview.className = 'button button-secondary lector-preview';
+            preview.href = previewUrl;
+            preview.target = '_blank';
+            preview.rel = 'noopener noreferrer';
+            preview.setAttribute('aria-label', `Ver PDF ${file.webkitRelativePath || file.name} en una pestaña nueva`);
+            preview.title = 'Ver PDF en una pestaña nueva';
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            icon.setAttribute('viewBox', '0 0 24 24');
+            icon.setAttribute('aria-hidden', 'true');
+            const eye = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            eye.setAttribute('d', 'M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z');
+            const pupil = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            pupil.setAttribute('cx', '12');
+            pupil.setAttribute('cy', '12');
+            pupil.setAttribute('r', '2.7');
+            icon.append(eye, pupil);
+            preview.append(icon, document.createTextNode('Ver PDF'));
+            const heading = document.createElement('div');
+            heading.className = 'lector-result-heading';
+            heading.append(title, preview);
             const detail = document.createElement('p');
             detail.textContent = 'Analizando...';
             const label = document.createElement('label');
@@ -91,7 +117,7 @@ lectorForm.addEventListener('submit', async (event) => {
             const actions = document.createElement('div');
             actions.className = 'lector-result-actions';
             actions.append(label, download);
-            item.append(title, detail, actions, feedback);
+            item.append(heading, detail, actions, feedback);
             lectorList.append(item);
 
             try {

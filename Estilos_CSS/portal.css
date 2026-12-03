@@ -81,7 +81,11 @@ th { color: #536a73; }
 .lector-selectores input[type=file] { height: auto; min-height: 46px; padding: 8px; }
 .lector-form > .muted { margin: 12px 0; }
 .lector-result-item { margin-top: 16px; padding: 20px; border: 1px solid #e4eaec; border-radius: 9px; }
+.lector-result-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .lector-result-item h3 { margin: 0; overflow-wrap: anywhere; }
+.lector-result-heading h3 { min-width: 0; flex: 1 1 180px; }
+.lector-preview { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; }
+.lector-preview svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .lector-result-item > p { margin: 12px 0; }
 .lector-result-item > p:empty { display: none; }
 .lector-result-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
