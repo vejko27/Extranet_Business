@@ -75,7 +75,7 @@ try {
     if (count($roles) !== 2 || $roles[0]['nombre'] !== 'Administrador' || $roles[1]['nombre'] !== 'Usuario') {
         throw new RuntimeException('Los roles existentes no coinciden con los roles iniciales.');
     }
-    $db->exec("INSERT INTO modulos (nombre) VALUES ('Usuarios y roles')
+    $db->exec("INSERT INTO modulos (nombre) VALUES ('Usuarios y roles'), ('Lector de PDFs sin Nombre')
         ON DUPLICATE KEY UPDATE id = id");
     $statement = $db->prepare(
         'INSERT INTO usuarios (nombre, usuario, password, rol_id) VALUES (:nombre, :usuario, :password, 1)'

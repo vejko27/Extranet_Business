@@ -2,10 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
-if ((int) $_SESSION['rol_id'] !== 1) {
-    http_response_code(403);
-    exit('Acceso denegado.');
-}
+exigirPermiso('Lector de PDFs sin Nombre', 'ver');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json; charset=UTF-8');

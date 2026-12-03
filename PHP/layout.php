@@ -35,6 +35,7 @@ function portalStart(string $title): void
     $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
     $canViewPayslips = puede('Entrega de boletas', 'ver');
     $canViewCollections = puede('Cobranzas', 'ver');
+    $canViewPdfReader = puede('Lector de PDFs sin Nombre', 'ver');
     $canViewManuals = puede('Manuales y procedimientos', 'ver');
     $canManageManuals = $canViewManuals && (puede('Manuales y procedimientos', 'crear')
         || puede('Manuales y procedimientos', 'editar') || puede('Manuales y procedimientos', 'eliminar'));
@@ -90,7 +91,7 @@ function portalStart(string $title): void
         </div>
         <nav class="sidebar-nav" id="sidebar-nav" aria-label="Navegación principal">
             <?php sidebarLink('dashboard.php', 'Inicio', 'I', $page === 'dashboard.php'); ?>
-            <?php if ($isAdmin): ?>
+            <?php if ($canViewPdfReader): ?>
                 <?php sidebarLink('lector-pdf.php', 'Lector de PDFs sin Nombre', 'L', $page === 'lector-pdf.php'); ?>
             <?php endif; ?>
             <?php if ($canViewClients): ?>

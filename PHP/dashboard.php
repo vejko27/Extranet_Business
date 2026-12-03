@@ -13,6 +13,7 @@ $canViewPersonal = puede('Recursos Humanos', 'ver');
 $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
 $canViewPayslips = puede('Entrega de boletas', 'ver');
 $canViewCollections = puede('Cobranzas', 'ver');
+$canViewPdfReader = puede('Lector de PDFs sin Nombre', 'ver');
 $isAdmin = (int) $_SESSION['rol_id'] === 1;
 
 portalStart('Inicio');
@@ -25,7 +26,7 @@ portalStart('Inicio');
     </div>
 </div>
 
-<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $canViewCollections || $isAdmin): ?>
+<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $canViewCollections || $canViewPdfReader || $isAdmin): ?>
 <section class="dashboard-section" aria-label="Accesos rápidos">
     <div class="dashboard-grid">
         <?php if ($canViewClients): ?>
@@ -82,11 +83,13 @@ portalStart('Inicio');
                 <span>Crea una cuenta y asígnale un rol.</span>
             </a>
         <?php endif; ?>
-        <?php if ($isAdmin): ?>
+        <?php if ($canViewPdfReader): ?>
             <a class="dashboard-card" href="lector-pdf.php">
                 <strong>Lector de PDFs sin Nombre</strong>
                 <span>Detecta nombres para tus documentos y revísalos antes de descargarlos.</span>
             </a>
+        <?php endif; ?>
+        <?php if ($isAdmin): ?>
             <a class="dashboard-card" href="permisos.php">
                 <strong>Roles y permisos</strong>
                 <span>Define los permisos de cada rol por módulo.</span>
