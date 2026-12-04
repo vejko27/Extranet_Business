@@ -23,14 +23,10 @@ try {
     }
 
     $summaryStatement = $db->prepare("SELECT MIN(cliente_nombre) AS cliente_nombre, COUNT(*) AS documentos,
-        COALESCE(SUM(cargo_pen), 0) AS cargos_pen,
-        COALESCE(SUM(abono_pen), 0) AS abonos_pen,
         COALESCE(SUM(saldo_pen), 0) AS saldo_pen,
         COALESCE(SUM(CASE WHEN saldo_pen > 0 THEN saldo_pen ELSE 0 END), 0) AS deuda_pen,
         COALESCE(SUM(CASE WHEN saldo_pen > 0 AND vencimiento_documento < CURDATE() THEN saldo_pen ELSE 0 END), 0) AS vencido_pen,
         COALESCE(SUM(CASE WHEN saldo_pen < 0 THEN saldo_pen ELSE 0 END), 0) AS favor_pen,
-        COALESCE(SUM(cargo_usd), 0) AS cargos_usd,
-        COALESCE(SUM(abono_usd), 0) AS abonos_usd,
         COALESCE(SUM(saldo_usd), 0) AS saldo_usd,
         COALESCE(SUM(CASE WHEN saldo_usd > 0 THEN saldo_usd ELSE 0 END), 0) AS deuda_usd,
         COALESCE(SUM(CASE WHEN saldo_usd > 0 AND vencimiento_documento < CURDATE() THEN saldo_usd ELSE 0 END), 0) AS vencido_usd,
@@ -74,6 +70,7 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
 <section class="statement-page">
     <div class="statement-actions statement-no-print">
         <a class="button button-secondary" href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id']])) ?>">Volver a Cobranzas</a>
+        <a class="button button-secondary" href="estado-cuenta-correo.php?<?= e(http_build_query(['carga' => $load['id'], 'cliente' => $clientCode])) ?>">Enviar correo</a>
         <button type="button" class="statement-print" hidden>Imprimir / Guardar PDF</button>
     </div>
     <header class="statement-header">
@@ -111,11 +108,10 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
         <article class="statement-balance">
             <h2><?= e($label) ?></h2>
             <dl>
-                <div><dt>Saldo total según reporte</dt><dd><?= e(dineroCobranzas($summary['saldo_' . $suffix], $currency)) ?></dd></div>
+                <div class="statement-balance-total"><dt>Saldo total según reporte</dt><dd><?= e(dineroCobranzas($summary['saldo_' . $suffix], $currency)) ?></dd></div>
                 <div><dt>Deuda positiva</dt><dd><?= e(dineroCobranzas($summary['deuda_' . $suffix], $currency)) ?></dd></div>
                 <div><dt>Deuda vencida</dt><dd><?= e(dineroCobranzas($summary['vencido_' . $suffix], $currency)) ?></dd></div>
                 <div><dt>Saldo a favor</dt><dd><?= e(dineroCobranzas($summary['favor_' . $suffix], $currency)) ?></dd></div>
-                <div><dt>Cargos / abonos</dt><dd><?= e(dineroCobranzas($summary['cargos_' . $suffix], $currency)) ?> / <?= e(dineroCobranzas($summary['abonos_' . $suffix], $currency)) ?></dd></div>
             </dl>
         </article>
         <?php endforeach; ?>

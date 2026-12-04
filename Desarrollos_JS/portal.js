@@ -7,6 +7,31 @@ document.querySelectorAll(".statement-print").forEach((button) => {
     button.addEventListener("click", () => window.print());
 });
 
+document.querySelectorAll("[data-email-composer]").forEach((composer) => {
+    const toField = composer.querySelector("[name=destinatario]");
+    const ccField = composer.querySelector("[name=copias]");
+    const subjectField = composer.querySelector("[name=asunto]");
+    const messageField = composer.querySelector("[name=mensaje]");
+    const openButton = composer.querySelector("[data-open-email]");
+
+    if (!toField || !ccField || !subjectField || !messageField || !openButton) return;
+
+    openButton.hidden = false;
+    openButton.addEventListener("click", () => {
+        for (const field of [toField, ccField, subjectField, messageField]) {
+            if (!field.reportValidity()) return;
+        }
+
+        const recipients = toField.value.split(",").map((address) => address.trim()).filter(Boolean);
+        const copies = ccField.value.split(",").map((address) => address.trim()).filter(Boolean);
+        const params = new URLSearchParams();
+        if (copies.length) params.set("cc", copies.join(","));
+        params.set("subject", subjectField.value);
+        params.set("body", messageField.value);
+        window.location.href = `mailto:${recipients.join(",")}?${params.toString()}`;
+    });
+});
+
 if (portalShell && sidebarToggle) {
     let collapsed = false;
     try {
