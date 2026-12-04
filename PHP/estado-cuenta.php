@@ -70,7 +70,6 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
 <section class="statement-page">
     <div class="statement-actions statement-no-print">
         <a class="button button-secondary" href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id']])) ?>">Volver a Cobranzas</a>
-        <a class="button button-secondary" href="estado-cuenta-correo.php?<?= e(http_build_query(['carga' => $load['id'], 'cliente' => $clientCode])) ?>">Enviar correo</a>
         <button type="button" class="statement-print" hidden>Imprimir / Guardar PDF</button>
     </div>
     <header class="statement-header">

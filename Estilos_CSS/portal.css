@@ -391,16 +391,6 @@ th { color: #536a73; }
 .statement-amounts { min-width: 130px; white-space: nowrap; }
 .statement-amounts span, .statement-amounts strong { display: block; }
 .statement-amounts strong { margin-top: 2px; color: #203d48; }
-.statement-email-page { max-width: 900px; margin: 0 auto; padding: clamp(20px, 3vw, 32px); }
-.statement-email-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
-.statement-email-fields label { min-width: 0; }
-.statement-email-fields small { display: block; margin-top: 5px; color: #63747b; font-size: 12px; font-weight: 400; }
-.statement-email-fields .statement-email-wide { grid-column: 1 / -1; }
-.statement-email-page textarea { display: block; width: 100%; min-height: 180px; margin-top: 7px; padding: 10px; border: 1px solid #d5e0e3; border-radius: 5px; color: #203d48; font: inherit; line-height: 1.5; resize: vertical; }
-.statement-email-note { margin: 18px 0; padding: 12px 14px; border-left: 3px solid #f0ad00; background: #fffbeb; font-size: 13px; }
-.statement-email-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.statement-email-actions > * { min-height: 42px; }
-.statement-email-feedback:empty { display: none; }
 .collections-observation-dialog { width: min(520px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(32,61,72,.3); }
 .collections-observation-dialog::backdrop { background: rgba(20,40,48,.45); }
 .collections-observation-dialog h2 { margin: 0 0 8px; font-size: 18px; }
