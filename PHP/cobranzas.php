@@ -356,6 +356,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
                 </td>
                 <td>
                     <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency, 'buscar' => $client['cliente_codigo'], 'volver' => $dashboardReturn])) ?>">Buscar documentos</a>
+                    <br><a href="estado-cuenta.php?<?= e(http_build_query(['carga' => $load['id'], 'cliente' => $client['cliente_codigo']])) ?>">Generar estado de cuenta</a>
                     <?php if ($canAddObservations): ?><br><button type="button" class="collections-link-button" data-observation-single="<?= $currencyId ?>" data-code="<?= e($client['cliente_codigo']) ?>">Añadir observación</button><?php endif; ?>
                 </td>
             </tr><?php endforeach; ?></tbody>

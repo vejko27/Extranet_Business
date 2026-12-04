@@ -354,6 +354,36 @@ th { color: #536a73; }
 .collections-observation-dialog label small { font-weight: 400; color: #63747b; }
 .collections-observation-toolbar { margin: 10px 0; }
 .collections-link-button { margin-top: 6px; padding: 0; border: 0; color: #006d88; background: none; font-size: inherit; text-decoration: underline; cursor: pointer; }
+.statement-main { max-width: 1180px; }
+.statement-page { color: #203d48; }
+.statement-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
+.statement-actions .button, .statement-actions button { min-height: 42px; }
+.statement-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 3px solid #006d88; }
+.statement-header .portal-brand { flex-basis: 340px; }
+.statement-title { min-width: 220px; text-align: right; }
+.statement-title h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: 0; }
+.statement-title p { margin: 4px 0 0; font-size: 13px; }
+.statement-eyebrow { color: #006d88; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.statement-client { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 20px; padding: 18px 20px; border: 1px solid #d5e0e3; border-radius: 8px; background: #f8fafc; }
+.statement-client h2, .statement-movements > h2 { margin: 0 0 10px; font-size: 16px; }
+.statement-client p { margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
+.statement-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 18px; }
+.statement-balance { padding: 16px 18px; border: 1px solid #e4eaec; border-top: 4px solid #006d88; border-radius: 8px; background: #fff; }
+.statement-balance h2 { margin: 0 0 10px; font-size: 16px; }
+.statement-balance dl { display: grid; gap: 7px; margin: 0; }
+.statement-balance dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.statement-balance dt { color: #536a73; }
+.statement-balance dd { margin: 0; color: #203d48; font-weight: 600; text-align: right; }
+.statement-note { margin: 14px 0; padding: 10px 12px; border-left: 3px solid #f0ad00; background: #fffbeb; font-size: 12px; }
+.statement-movements { margin-top: 22px; }
+.statement-table { min-width: 940px; }
+.statement-table th { color: #fff; background: #006d88; font-size: 11px; }
+.statement-table th, .statement-table td { padding: 8px 7px; vertical-align: top; }
+.statement-table td { font-size: 11px; overflow-wrap: anywhere; }
+.statement-table td small { color: #63747b; }
+.statement-amounts { min-width: 130px; white-space: nowrap; }
+.statement-amounts span, .statement-amounts strong { display: block; }
+.statement-amounts strong { margin-top: 2px; color: #203d48; }
 .collections-observation-dialog { width: min(520px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(32,61,72,.3); }
 .collections-observation-dialog::backdrop { background: rgba(20,40,48,.45); }
 .collections-observation-dialog h2 { margin: 0 0 8px; font-size: 18px; }
@@ -418,8 +448,19 @@ th { color: #536a73; }
 .recurring-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; font-size: 13px; }
 .recurring-pagination a, .collections-panel a { color: #006d88; }
 @media print {
-    .sidebar, .personal-no-print, .personal-add, .personal-remove { display: none !important; }
-    .portal-shell { display: block; }
+    @page statement { size: A4 landscape; margin: 10mm; }
+    .sidebar, .portal-header, .personal-no-print, .personal-add, .personal-remove, .statement-no-print { display: none !important; }
+    .portal-shell { display: block; min-height: 0; }
+    .statement-main { max-width: none; margin: 0; padding: 0; }
+    .statement-page { page: statement; }
+    .statement-header { padding-bottom: 10px; }
+    .statement-header .portal-brand { padding: 0; border: 0; }
+    .statement-client, .statement-balance { break-inside: avoid; box-shadow: none; }
+    .statement-table { min-width: 0; }
+    .statement-table thead { display: table-header-group; }
+    .statement-table tr { break-inside: avoid; }
+    .statement-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .statement-page .table-wrap { overflow: visible; }
     .personal-card { break-inside: avoid; box-shadow: none; }
     .personal-grid input:disabled, .personal-grid select:disabled, .personal-grid textarea:disabled { color: #000; opacity: 1; }
 }
