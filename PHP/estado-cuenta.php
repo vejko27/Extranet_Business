@@ -45,12 +45,15 @@ try {
 
     $documentsStatement = $db->prepare("SELECT d.emision, d.vencimiento_documento, d.documento, d.orden, d.referencia,
         d.cargo_pen, d.abono_pen, d.saldo_pen, d.cargo_usd, d.abono_usd, d.saldo_usd,
+        CASE WHEN d.vencimiento_documento < CURDATE() AND (d.saldo_pen > 0 OR d.saldo_usd > 0) THEN 1 ELSE 0 END AS esta_vencido,
         COALESCE(ep.estado_pago, 'Pendiente') AS estado_pago
         FROM cobranzas_documentos d
         LEFT JOIN cobranzas_estados_pago ep
             ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
         WHERE d.importacion_id = ? AND d.cliente_codigo = ?
-        ORDER BY d.emision, d.id");
+        ORDER BY esta_vencido DESC,
+            CASE WHEN d.vencimiento_documento < CURDATE() AND (d.saldo_pen > 0 OR d.saldo_usd > 0) THEN d.vencimiento_documento END,
+            d.emision, d.id");
     $documentsStatement->execute([(int) $load['id'], $clientCode]);
     $documents = $documentsStatement->fetchAll();
 } catch (InvalidArgumentException $exception) {
@@ -79,6 +82,11 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
             <p class="statement-eyebrow">Cobranzas</p>
             <h1>Estado de cuenta</h1>
             <p>Generado el <?= e(date('d/m/Y')) ?></p>
+            <div class="statement-overdue-highlight" aria-label="Deuda vencida por moneda">
+                <span>Deuda vencida</span>
+                <strong><?= e(dineroCobranzas($summary['vencido_pen'], 'PEN')) ?></strong>
+                <strong><?= e(dineroCobranzas($summary['vencido_usd'], 'USD')) ?></strong>
+            </div>
         </div>
     </header>
 
@@ -132,9 +140,9 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
                 </thead>
                 <tbody>
                     <?php foreach ($documents as $document): ?>
-                    <tr>
+                    <tr<?= (int) $document['esta_vencido'] === 1 ? ' class="statement-overdue-row"' : '' ?>>
                         <td><?= e($formatDate($document['emision'])) ?></td>
-                        <td><?= e($formatDate($document['vencimiento_documento'])) ?></td>
+                        <td><?= e($formatDate($document['vencimiento_documento'])) ?><?php if ((int) $document['esta_vencido'] === 1): ?><br><strong class="statement-overdue-label">VENCIDO</strong><?php endif; ?></td>
                         <td><?= e($document['documento']) ?><?php if ($document['orden'] !== ''): ?><br><small>Orden: <?= e($document['orden']) ?></small><?php endif; ?></td>
                         <td><?= $document['referencia'] !== '' ? e($document['referencia']) : '—' ?></td>
                         <td class="statement-amounts">

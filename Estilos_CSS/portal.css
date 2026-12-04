@@ -364,6 +364,10 @@ th { color: #536a73; }
 .statement-title h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: 0; }
 .statement-title p { margin: 4px 0 0; font-size: 13px; }
 .statement-eyebrow { color: #006d88; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.statement-overdue-highlight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 10px; padding: 9px 12px; border-left: 4px solid #b91c1c; border-radius: 4px; background: #fef2f2; text-align: left; }
+.statement-overdue-highlight > span { color: #991b1b; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.statement-overdue-highlight strong { color: #7f1d1d; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.statement-overdue-label { color: #b91c1c; font-size: 10px; }
 .statement-client { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 20px; padding: 18px 20px; border: 1px solid #d5e0e3; border-radius: 8px; background: #f8fafc; }
 .statement-client h2, .statement-movements > h2 { margin: 0 0 10px; font-size: 16px; }
 .statement-client p { margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
@@ -381,6 +385,7 @@ th { color: #536a73; }
 .statement-table th, .statement-table td { padding: 8px 7px; vertical-align: top; }
 .statement-table td { font-size: 11px; overflow-wrap: anywhere; }
 .statement-table td small { color: #63747b; }
+.statement-overdue-row td { background: #fff3f2; font-weight: 700; }
 .statement-amounts { min-width: 130px; white-space: nowrap; }
 .statement-amounts span, .statement-amounts strong { display: block; }
 .statement-amounts strong { margin-top: 2px; color: #203d48; }
