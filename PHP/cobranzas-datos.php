@@ -75,6 +75,164 @@ function clientesCobranzas(PDO $db, int $loadId): array
     return $statement->fetchAll();
 }
 
+function cambiarEstadoPagoCobranzas(PDO $db, int $loadId, string $clientCode, string $document, string $state, int $userId): void
+{
+    if ($loadId < 1 || $clientCode === '' || mb_strlen($clientCode) > 100
+        || $document === '' || mb_strlen($document) > 150
+        || !in_array($state, ['Pendiente', 'Pagado'], true) || $userId < 1
+    ) {
+        throw new InvalidArgumentException('Los datos del estado de pago no son válidos.');
+    }
+
+    $exists = $db->prepare('SELECT 1 FROM cobranzas_documentos WHERE importacion_id = ? AND cliente_codigo = ? AND documento = ? LIMIT 1');
+    $exists->execute([$loadId, $clientCode, $document]);
+    if ($exists->fetchColumn() === false) {
+        throw new InvalidArgumentException('El documento no pertenece a la carga seleccionada.');
+    }
+
+    $statement = $db->prepare("INSERT INTO cobranzas_estados_pago (cliente_codigo, documento, estado_pago, pagado_en, pagado_por)
+        VALUES (?, ?, ?, IF(? = 'Pagado', CURRENT_TIMESTAMP, NULL), ?)
+        ON DUPLICATE KEY UPDATE
+            pagado_en = CASE WHEN VALUES(estado_pago) = 'Pagado' THEN IF(estado_pago = 'Pagado', pagado_en, CURRENT_TIMESTAMP) ELSE NULL END,
+            pagado_por = CASE WHEN VALUES(estado_pago) = 'Pagado' THEN IF(estado_pago = 'Pagado', pagado_por, VALUES(pagado_por)) ELSE NULL END,
+            estado_pago = VALUES(estado_pago)");
+    $statement->execute([$clientCode, $document, $state, $state, $state === 'Pagado' ? $userId : null]);
+}
+
+function agregarObservacionesCobranzas(PDO $db, int $loadId, array $clientCodes, string $text, int $userId, array $attachments = []): int
+{
+    $text = trim($text);
+    $clientCodes = array_values(array_unique($clientCodes));
+    if ($loadId < 1 || $userId < 1 || $text === '' || mb_strlen($text) > 1000
+        || !$clientCodes || count($clientCodes) > 100
+    ) {
+        throw new InvalidArgumentException('Selecciona al menos un cliente y escribe una observación de hasta 1000 caracteres.');
+    }
+    foreach ($clientCodes as $code) {
+        if (!is_string($code) || $code === '' || mb_strlen($code) > 100) {
+            throw new InvalidArgumentException('Selecciona clientes válidos.');
+        }
+    }
+
+    $placeholders = implode(',', array_fill(0, count($clientCodes), '?'));
+    $exists = $db->prepare("SELECT COUNT(DISTINCT cliente_codigo) FROM cobranzas_documentos WHERE importacion_id = ? AND cliente_codigo IN ($placeholders)");
+    $exists->execute(array_merge([$loadId], $clientCodes));
+    if ((int) $exists->fetchColumn() !== count($clientCodes)) {
+        throw new InvalidArgumentException('Algún cliente no pertenece a la carga seleccionada.');
+    }
+
+    $db->beginTransaction();
+    try {
+        $attachmentIds = [];
+        if ($attachments) {
+            $insertAttachment = $db->prepare('INSERT INTO cobranzas_adjuntos (nombre, tipo, tamano, contenido, creado_por) VALUES (?, ?, ?, ?, ?)');
+            foreach ($attachments as $attachment) {
+                $insertAttachment->bindValue(1, $attachment['nombre']);
+                $insertAttachment->bindValue(2, $attachment['tipo']);
+                $insertAttachment->bindValue(3, strlen($attachment['contenido']), PDO::PARAM_INT);
+                $insertAttachment->bindValue(4, $attachment['contenido'], PDO::PARAM_LOB);
+                $insertAttachment->bindValue(5, $userId, PDO::PARAM_INT);
+                $insertAttachment->execute();
+                $attachmentIds[] = (int) $db->lastInsertId();
+            }
+            $link = $db->prepare('INSERT INTO cobranzas_observacion_adjuntos (observacion_id, adjunto_id) VALUES (?, ?)');
+        }
+        $insert = $db->prepare('INSERT INTO cobranzas_observaciones (cliente_codigo, observacion, creado_por) VALUES (?, ?, ?)');
+        foreach ($clientCodes as $code) {
+            $insert->execute([$code, $text, $userId]);
+            $observationId = (int) $db->lastInsertId();
+            foreach ($attachmentIds as $attachmentId) {
+                $link->execute([$observationId, $attachmentId]);
+            }
+        }
+        $db->commit();
+    } catch (Throwable $exception) {
+        $db->rollBack();
+        throw $exception;
+    }
+    return count($clientCodes);
+}
+
+function editarObservacionCobranzas(PDO $db, int $observationId, string $text, int $userId): void
+{
+    $text = trim($text);
+    if ($observationId < 1 || $userId < 1 || $text === '' || mb_strlen($text) > 1000) {
+        throw new InvalidArgumentException('Escribe una observación de hasta 1000 caracteres.');
+    }
+    $exists = $db->prepare('SELECT 1 FROM cobranzas_observaciones WHERE id = ?');
+    $exists->execute([$observationId]);
+    if ($exists->fetchColumn() === false) {
+        throw new InvalidArgumentException('La observación ya no existe.');
+    }
+    $db->prepare('UPDATE cobranzas_observaciones SET observacion = ?, editado_en = CURRENT_TIMESTAMP, editado_por = ? WHERE id = ?')
+        ->execute([$text, $userId, $observationId]);
+}
+
+function eliminarObservacionCobranzas(PDO $db, int $observationId): void
+{
+    if ($observationId < 1) {
+        throw new InvalidArgumentException('Observación no válida.');
+    }
+    $db->beginTransaction();
+    try {
+        $db->prepare('DELETE FROM cobranzas_observacion_adjuntos WHERE observacion_id = ?')->execute([$observationId]);
+        $delete = $db->prepare('DELETE FROM cobranzas_observaciones WHERE id = ?');
+        $delete->execute([$observationId]);
+        if ($delete->rowCount() !== 1) {
+            throw new InvalidArgumentException('La observación ya no existe.');
+        }
+        $db->exec('DELETE FROM cobranzas_adjuntos WHERE id NOT IN (SELECT adjunto_id FROM cobranzas_observacion_adjuntos)');
+        $db->commit();
+    } catch (Throwable $exception) {
+        $db->rollBack();
+        throw $exception;
+    }
+}
+
+function observacionesClientesCobranzas(PDO $db, array $clientCodes, int $limit = 50): array
+{
+    $clientCodes = array_values(array_unique($clientCodes));
+    if (!$clientCodes) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($clientCodes), '?'));
+    $statement = $db->prepare("SELECT o.id, o.cliente_codigo, o.observacion, DATE_FORMAT(o.creado_en, '%d/%m/%Y %H:%i') AS fecha, u.nombre AS usuario,
+        DATE_FORMAT(o.editado_en, '%d/%m/%Y %H:%i') AS editado_fecha, ue.nombre AS editado_usuario
+        FROM cobranzas_observaciones o
+        LEFT JOIN usuarios u ON u.id = o.creado_por
+        LEFT JOIN usuarios ue ON ue.id = o.editado_por
+        WHERE o.cliente_codigo IN ($placeholders) ORDER BY o.creado_en DESC, o.id DESC");
+    $statement->execute($clientCodes);
+    $grouped = [];
+    $ids = [];
+    foreach ($statement as $row) {
+        if (count($grouped[$row['cliente_codigo']] ?? []) < $limit) {
+            $row['adjuntos'] = [];
+            $grouped[$row['cliente_codigo']][] = $row;
+            $ids[] = (int) $row['id'];
+        }
+    }
+    if ($ids) {
+        $idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
+        $attachmentStatement = $db->prepare("SELECT l.observacion_id, a.id, a.nombre, a.tamano
+            FROM cobranzas_observacion_adjuntos l JOIN cobranzas_adjuntos a ON a.id = l.adjunto_id
+            WHERE l.observacion_id IN ($idPlaceholders) ORDER BY a.id");
+        $attachmentStatement->execute($ids);
+        $byObservation = [];
+        foreach ($attachmentStatement as $attachment) {
+            $byObservation[(int) $attachment['observacion_id']][] = $attachment;
+        }
+        foreach ($grouped as &$rows) {
+            foreach ($rows as &$row) {
+                $row['adjuntos'] = $byObservation[(int) $row['id']] ?? [];
+            }
+            unset($row);
+        }
+        unset($rows);
+    }
+    return $grouped;
+}
+
 function filtrosDocumentosCobranzas(int $loadId, string $currency, ?string $start, ?string $end, string $search = '', string $state = 'todos', string $parameterPrefix = '', ?string $clientCode = null, ?int $month = null): array
 {
     if (!in_array($currency, ['PEN', 'USD'], true)

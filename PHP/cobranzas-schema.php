@@ -44,4 +44,49 @@ function instalarEsquemaCobranzas(PDO $db): void
         KEY cobranzas_vencimiento (importacion_id, vencimiento),
         FOREIGN KEY (importacion_id) REFERENCES cobranzas_importaciones(id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->exec("CREATE TABLE IF NOT EXISTS cobranzas_estados_pago (
+        cliente_codigo VARCHAR(100) NOT NULL,
+        documento VARCHAR(150) NOT NULL,
+        estado_pago ENUM('Pendiente', 'Pagado') NOT NULL DEFAULT 'Pendiente',
+        pagado_en DATETIME NULL,
+        pagado_por INT UNSIGNED NULL,
+        PRIMARY KEY (cliente_codigo, documento),
+        FOREIGN KEY (pagado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->exec("CREATE TABLE IF NOT EXISTS cobranzas_adjuntos (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        nombre VARCHAR(255) NOT NULL,
+        tipo VARCHAR(10) NOT NULL,
+        tamano INT UNSIGNED NOT NULL,
+        contenido LONGBLOB NOT NULL,
+        creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        creado_por INT UNSIGNED NULL,
+        FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->exec("CREATE TABLE IF NOT EXISTS cobranzas_observaciones (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        cliente_codigo VARCHAR(100) NOT NULL,
+        observacion VARCHAR(1000) NOT NULL,
+        creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        creado_por INT UNSIGNED NULL,
+        editado_en DATETIME NULL,
+        editado_por INT UNSIGNED NULL,
+        KEY cobranzas_observaciones_cliente (cliente_codigo, creado_en),
+        FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL,
+        FOREIGN KEY (editado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $hasEditColumns = (int) $db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cobranzas_observaciones' AND COLUMN_NAME = 'editado_en'")->fetchColumn();
+    if ($hasEditColumns === 0) {
+        $db->exec('ALTER TABLE cobranzas_observaciones
+            ADD COLUMN editado_en DATETIME NULL,
+            ADD COLUMN editado_por INT UNSIGNED NULL,
+            ADD FOREIGN KEY (editado_por) REFERENCES usuarios(id) ON DELETE SET NULL');
+    }
+    $db->exec("CREATE TABLE IF NOT EXISTS cobranzas_observacion_adjuntos (
+        observacion_id BIGINT UNSIGNED NOT NULL,
+        adjunto_id BIGINT UNSIGNED NOT NULL,
+        PRIMARY KEY (observacion_id, adjunto_id),
+        FOREIGN KEY (observacion_id) REFERENCES cobranzas_observaciones(id) ON DELETE CASCADE,
+        FOREIGN KEY (adjunto_id) REFERENCES cobranzas_adjuntos(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }

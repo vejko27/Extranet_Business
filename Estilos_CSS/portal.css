@@ -340,11 +340,31 @@ th { color: #536a73; }
 .collections-placeholder p { max-width: 250px; margin: 6px 0 0; font-size: 12px; }
 .collections-debt-list { margin-top: 16px; }
 .collections-debt-list > p { font-size: 13px; }
-.collections-clients-table { min-width: 760px; }
+.collections-clients-table { min-width: 980px; }
+.collections-select-cell { width: 36px; text-align: center; }
+.collections-observations-cell { min-width: 200px; max-width: 280px; }
+.collections-observations-list summary { margin-top: 0; }
+.collections-observations-list[open] { max-height: 220px; overflow-y: auto; }
+.collections-observations-list article { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e4eaec; }
+.collections-observations-cell p { margin: 0 0 2px; font-size: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.collections-observations-cell small { display: block; color: #63747b; font-size: 11px; }
+.collections-attachment { display: block; margin-top: 3px; font-size: 11px; overflow-wrap: anywhere; }
+.collections-observation-row-actions { display: flex; gap: 12px; margin-top: 4px; font-size: 11px; }
+.collections-observation-row-actions form { margin: 0; }
+.collections-observation-dialog label small { font-weight: 400; color: #63747b; }
+.collections-observation-toolbar { margin: 10px 0; }
+.collections-link-button { margin-top: 6px; padding: 0; border: 0; color: #006d88; background: none; font-size: inherit; text-decoration: underline; cursor: pointer; }
+.collections-observation-dialog { width: min(520px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(32,61,72,.3); }
+.collections-observation-dialog::backdrop { background: rgba(20,40,48,.45); }
+.collections-observation-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.collections-observation-dialog p { margin: 0 0 6px; font-size: 13px; }
+.collections-observation-dialog label { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+.collections-observation-dialog textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.collections-observation-clients { max-height: 120px; margin: 0; padding-left: 18px; overflow-y: auto; font-size: 13px; }
+.collections-observation-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .collections-clients-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
 .collections-document-numbers { display: grid; gap: 3px; margin: 5px 0 0; padding: 0; list-style: none; font-size: 12px; overflow-wrap: anywhere; }
 .collections-more-documents summary { margin-top: 5px; color: #006d88; font-size: 12px; cursor: pointer; }
-.recurring-currency-status { display: block; white-space: nowrap; }
 .recurring-filters, .recurring-list { padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(32,61,72,.05); }
 .recurring-filters h2, .recurring-list h2 { margin: 0 0 10px; font-size: 16px; }
 .recurring-filters p { margin: 0; font-size: 13px; }
@@ -352,9 +372,42 @@ th { color: #536a73; }
 .collections-review-list summary { color: #006d88; font-weight: 600; cursor: pointer; }
 .collections-review-form label { margin-bottom: 14px; }
 .collections-review-form button { margin-right: 8px; }
-.recurring-table { min-width: 1050px; }
-.recurring-table-all-currencies { min-width: 1450px; }
+.recurring-table { min-width: 1450px; table-layout: fixed; }
+.recurring-table-all-currencies { min-width: 1850px; }
 .recurring-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
+.recurring-table th, .recurring-table td { vertical-align: middle; overflow-wrap: anywhere; }
+.recurring-table th:nth-child(1), .recurring-table td:nth-child(1) { width: 14%; }
+.recurring-table th:nth-child(2), .recurring-table td:nth-child(2) { width: 7%; white-space: nowrap; }
+.recurring-table th:nth-child(3), .recurring-table td:nth-child(3) { width: 11%; }
+.recurring-table th:nth-child(4), .recurring-table td:nth-child(4) { width: 7%; }
+.recurring-table th:nth-child(5), .recurring-table td:nth-child(5) { width: 10%; }
+.recurring-table th:nth-child(6), .recurring-table td:nth-child(6) { width: 12%; }
+.recurring-table:not(.recurring-table-all-currencies) th:nth-child(7),
+.recurring-table:not(.recurring-table-all-currencies) td:nth-child(7) { width: 11%; }
+.recurring-table-all-currencies th:nth-child(1), .recurring-table-all-currencies td:nth-child(1) { width: 12%; }
+.recurring-table-all-currencies th:nth-child(2), .recurring-table-all-currencies td:nth-child(2) { width: 6%; }
+.recurring-table-all-currencies th:nth-child(3), .recurring-table-all-currencies td:nth-child(3) { width: 10%; }
+.recurring-table-all-currencies th:nth-child(4), .recurring-table-all-currencies td:nth-child(4) { width: 6%; }
+.recurring-table-all-currencies th:nth-child(5), .recurring-table-all-currencies td:nth-child(5) { width: 8%; }
+.recurring-table-all-currencies th:nth-child(6), .recurring-table-all-currencies td:nth-child(6) { width: 7%; }
+.recurring-table-all-currencies th:nth-child(7), .recurring-table-all-currencies td:nth-child(7) { width: 10%; }
+.recurring-table:not(.recurring-table-all-currencies) th:nth-child(n+8):nth-child(-n+10),
+.recurring-table:not(.recurring-table-all-currencies) td:nth-child(n+8):nth-child(-n+10) { width: 6.5%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
+.recurring-table:not(.recurring-table-all-currencies) th:nth-child(11),
+.recurring-table:not(.recurring-table-all-currencies) td:nth-child(11) { width: 8.5%; }
+.recurring-table-all-currencies th:nth-child(n+8):nth-child(-n+13),
+.recurring-table-all-currencies td:nth-child(n+8):nth-child(-n+13) { width: 5.8%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
+.recurring-table-all-currencies th:nth-child(14),
+.recurring-table-all-currencies td:nth-child(14) { width: 6.2%; }
+.recurring-payment-cell strong, .recurring-payment-cell small { display: block; }
+.recurring-payment-cell small { margin-top: 3px; color: #63747b; font-size: 11px; }
+.recurring-payment-form { margin: 0; }
+.recurring-payment-select { width: 100%; min-height: 36px; padding: 4px 6px; font-size: 13px; font-weight: 700; }
+.recurring-payment-pending { color: #8a5a00; background-color: #fff7e0; }
+.recurring-payment-paid { color: #1d6b3a; background-color: #e6f5ec; }
+.recurring-payment-form button { min-height: 40px; padding: 6px 8px; font-size: 11px; }
+.recurring-list .table-wrap { max-height: 70vh; overflow: auto; }
+.recurring-table thead th { position: sticky; top: 0; z-index: 1; }
 .recurring-empty { margin: 0; padding: 30px 12px; color: #63747b; font-size: 13px; text-align: center; }
 .recurring-scroll-hint { margin: 0 0 10px; font-size: 12px; }
 .recurring-upload, .recurring-search { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }

@@ -4,7 +4,67 @@ declare(strict_types=1);
 require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/cobranzas-datos.php';
+require __DIR__ . '/cobranzas-adjuntos.php';
 exigirPermiso('Cobranzas', 'ver');
+
+$error = '';
+$noticeMessage = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['accion'] ?? null;
+    exigirPermiso('Cobranzas', match ($action) {
+        'editar_observacion' => 'editar',
+        'eliminar_observacion' => 'eliminar',
+        default => 'crear',
+    });
+    if (!$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        http_response_code(413);
+        exit('Los adjuntos superan el límite configurado en el servidor.');
+    }
+    if (!validCsrfToken($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('La sesión del formulario ha vencido.');
+    }
+    $loadId = $_POST['importacion_id'] ?? null;
+    $selectedClients = $_POST['clientes'] ?? null;
+    $observation = $_POST['observacion'] ?? null;
+    $observationId = $_POST['observacion_id'] ?? null;
+    $section = $_POST['seccion'] ?? null;
+    $validAction = match ($action) {
+        'agregar_observacion' => is_string($loadId) && ctype_digit($loadId) && (int) $loadId > 0
+            && is_array($selectedClients) && array_is_list($selectedClients) && is_string($observation),
+        'editar_observacion' => is_string($observationId) && ctype_digit($observationId) && is_string($observation),
+        'eliminar_observacion' => is_string($observationId) && ctype_digit($observationId),
+        default => false,
+    };
+    if (!$validAction || !is_string($section) || !in_array($section, ['pen', 'usd'], true)) {
+        http_response_code(400);
+        exit('Los datos de la observación no son válidos.');
+    }
+    try {
+        if ($action === 'agregar_observacion') {
+            $attachments = adjuntosSubidosCobranzas($_FILES['adjuntos'] ?? null);
+            $saved = agregarObservacionesCobranzas($db, (int) $loadId, $selectedClients, $observation, (int) $_SESSION['id_usuario'], $attachments);
+            $_SESSION['cobranzas_aviso'] = $saved === 1 ? 'Observación guardada para 1 cliente.' : "Observación guardada para $saved clientes.";
+        } elseif ($action === 'editar_observacion') {
+            editarObservacionCobranzas($db, (int) $observationId, $observation, (int) $_SESSION['id_usuario']);
+            $_SESSION['cobranzas_aviso'] = 'Observación actualizada.';
+        } else {
+            eliminarObservacionCobranzas($db, (int) $observationId);
+            $_SESSION['cobranzas_aviso'] = 'Observación eliminada.';
+        }
+        header('Location: cobranzas.php' . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '') . '#clientes-con-deuda-' . $section, true, 303);
+        exit;
+    } catch (InvalidArgumentException $exception) {
+        $error = $exception->getMessage();
+    } catch (RuntimeException | PDOException $exception) {
+        error_log('Smart Business observaciones de cobranzas: ' . $exception->getMessage());
+        $error = 'No se pudo guardar el cambio en las observaciones. Contacta al administrador.';
+    }
+}
+if (isset($_SESSION['cobranzas_aviso']) && is_string($_SESSION['cobranzas_aviso'])) {
+    $noticeMessage = $_SESSION['cobranzas_aviso'];
+    unset($_SESSION['cobranzas_aviso']);
+}
 
 $months = [
     1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
@@ -97,6 +157,8 @@ portalStart('Cobranzas');
     <?php portalBrand(); ?>
     <div><h1>Cobranzas</h1><p>Resumen y seguimiento de la cartera importada.</p></div>
 </div>
+<?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?php if ($noticeMessage !== ''): ?><p class="notice" role="status"><?= e($noticeMessage) ?></p><?php endif; ?>
 <section class="collections-filters card" aria-label="Filtros de la cartera">
     <form method="get" class="collections-filter-form">
         <div class="collections-client-filter">
@@ -208,16 +270,41 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
     $visibleClients = $dashboard['visibleClients'];
     $clientDocuments = $dashboard['clientDocuments'];
     $currencyId = strtolower($dashboardCurrency);
+    $canAddObservations = puede('Cobranzas', 'crear');
+    $canEditObservations = puede('Cobranzas', 'editar');
+    $canDeleteObservations = puede('Cobranzas', 'eliminar');
+    try {
+        $clientObservations = observacionesClientesCobranzas($db, array_column($visibleClients, 'cliente_codigo'));
+    } catch (PDOException $exception) {
+        error_log('Smart Business consulta de observaciones de cobranzas: ' . $exception->getMessage());
+        $clientObservations = [];
+    }
+    $dashboardReturn = [
+        'anio' => $yearValue,
+        'mes' => $monthValue,
+        'moneda' => $currency,
+        'cliente' => $clientCode,
+        'carga' => (int) $load['id'],
+        'pagina_clientes_pen' => (int) $pageValues['PEN'],
+        'pagina_clientes_usd' => (int) $pageValues['USD'],
+        'seccion' => $currencyId,
+    ];
 ?>
 <section id="clientes-con-deuda-<?= $currencyId ?>" class="collections-panel collections-debt-list card">
     <h2>Clientes con deuda<?= $currency === 'TODOS' ? ($dashboardCurrency === 'PEN' ? ' en soles' : ' en dólares') : '' ?> (<?= $clientCount ?>)</h2>
     <p>Importes positivos del período seleccionado, ordenados por deuda vencida. Los saldos a favor no se descuentan.</p>
     <?php if ($visibleClients): ?>
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas. La búsqueda de documentos abarca toda la carga, no solo el período.</p>
+    <?php if ($canAddObservations): ?>
+    <div class="collections-observation-toolbar">
+        <button type="button" class="button-secondary" data-observation-open="<?= $currencyId ?>" disabled>Añadir observación a seleccionados (<span data-observation-count="<?= $currencyId ?>">0</span>)</button>
+    </div>
+    <?php endif; ?>
     <div class="table-wrap" role="region" aria-label="Clientes con deuda" tabindex="0">
         <table class="collections-clients-table">
-            <thead><tr><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Sin vencimiento</th><th>Deuda positiva</th><th>Detalle</th></tr></thead>
-            <tbody><?php foreach ($visibleClients as $clientIndex => $client): $documents = $clientDocuments[$clientIndex]; ?><tr>
+            <thead><tr><?php if ($canAddObservations): ?><th class="collections-select-cell"><input type="checkbox" data-observation-all="<?= $currencyId ?>" aria-label="Seleccionar todos los clientes de la página"></th><?php endif; ?><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Sin vencimiento</th><th>Deuda positiva</th><th>Observaciones</th><th>Detalle</th></tr></thead>
+            <tbody><?php foreach ($visibleClients as $clientIndex => $client): $documents = $clientDocuments[$clientIndex]; $observations = $clientObservations[$client['cliente_codigo']] ?? []; ?><tr>
+                <?php if ($canAddObservations): ?><td class="collections-select-cell"><input type="checkbox" form="observation-form-<?= $currencyId ?>" name="clientes[]" value="<?= e($client['cliente_codigo']) ?>" data-observation-client="<?= $currencyId ?>" data-name="<?= e($client['cliente_nombre']) ?>" aria-label="Seleccionar a <?= e($client['cliente_nombre']) ?>"></td><?php endif; ?>
                 <td><?= e($client['cliente_nombre']) ?><br><small><?= e($client['cliente_codigo']) ?></small></td>
                 <td>
                     <strong><?= (int) $client['documentos'] ?></strong>
@@ -233,10 +320,89 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
                 <td><?= e(dineroCobranzas($client['por_vencer'], $dashboardCurrency)) ?></td>
                 <td><?= e(dineroCobranzas($client['sin_vencimiento'], $dashboardCurrency)) ?></td>
                 <td><?= e(dineroCobranzas($client['deuda'], $dashboardCurrency)) ?></td>
-                <td><a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency, 'buscar' => $client['cliente_codigo']])) ?>">Buscar documentos</a></td>
+                <td class="collections-observations-cell">
+                    <?php if ($observations): ?>
+                    <details class="collections-more-documents collections-observations-list">
+                        <summary>Observaciones (<?= count($observations) ?>)</summary>
+                        <?php foreach ($observations as $observation): ?>
+                        <article>
+                            <p><?= e($observation['observacion']) ?></p>
+                            <small><?= e($observation['fecha']) ?><?= $observation['usuario'] !== null ? ' · ' . e($observation['usuario']) : '' ?><?php if ($observation['editado_fecha'] !== null): ?> · editado <?= e($observation['editado_fecha']) ?><?= $observation['editado_usuario'] !== null ? ' por ' . e($observation['editado_usuario']) : '' ?><?php endif; ?></small>
+                            <?php foreach ($observation['adjuntos'] as $attachment): ?>
+                            <span class="collections-attachment">
+                                <?= e($attachment['nombre']) ?> (<?= e(tamanoAdjuntoCobranzas((int) $attachment['tamano'])) ?>)
+                                <a href="cobranzas-adjunto.php?id=<?= (int) $attachment['id'] ?>&amp;vista=1" target="_blank" rel="noopener">Ver</a> ·
+                                <a href="cobranzas-adjunto.php?id=<?= (int) $attachment['id'] ?>">Descargar</a>
+                            </span>
+                            <?php endforeach; ?>
+                            <?php if ($canEditObservations || $canDeleteObservations): ?>
+                            <div class="collections-observation-row-actions">
+                                <?php if ($canEditObservations): ?><button type="button" class="collections-link-button" data-observation-edit="<?= $currencyId ?>" data-id="<?= (int) $observation['id'] ?>" data-text="<?= e($observation['observacion']) ?>">Editar</button><?php endif; ?>
+                                <?php if ($canDeleteObservations): ?>
+                                <form method="post" data-confirm="¿Eliminar esta observación<?= $observation['adjuntos'] ? ' y sus adjuntos' : '' ?>?" action="cobranzas.php<?= ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . e($_SERVER['QUERY_STRING']) : '' ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+                                    <input type="hidden" name="accion" value="eliminar_observacion">
+                                    <input type="hidden" name="observacion_id" value="<?= (int) $observation['id'] ?>">
+                                    <input type="hidden" name="seccion" value="<?= $currencyId ?>">
+                                    <button type="submit" class="collections-link-button">Eliminar</button>
+                                </form>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+                        </article>
+                        <?php endforeach; ?>
+                    </details>
+                    <?php else: ?>—<?php endif; ?>
+                </td>
+                <td>
+                    <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency, 'buscar' => $client['cliente_codigo'], 'volver' => $dashboardReturn])) ?>">Buscar documentos</a>
+                    <?php if ($canAddObservations): ?><br><button type="button" class="collections-link-button" data-observation-single="<?= $currencyId ?>" data-code="<?= e($client['cliente_codigo']) ?>">Añadir observación</button><?php endif; ?>
+                </td>
             </tr><?php endforeach; ?></tbody>
         </table>
     </div>
+    <?php if ($canAddObservations): ?>
+    <dialog id="observation-dialog-<?= $currencyId ?>" class="collections-observation-dialog" aria-labelledby="observation-title-<?= $currencyId ?>">
+        <form method="post" enctype="multipart/form-data" id="observation-form-<?= $currencyId ?>" action="cobranzas.php<?= ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . e($_SERVER['QUERY_STRING']) : '' ?>">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+            <input type="hidden" name="accion" value="agregar_observacion">
+            <input type="hidden" name="importacion_id" value="<?= (int) $load['id'] ?>">
+            <input type="hidden" name="seccion" value="<?= $currencyId ?>">
+            <h2 id="observation-title-<?= $currencyId ?>">Añadir observación</h2>
+            <p>Se registrará para:</p>
+            <ul class="collections-observation-clients" data-observation-list="<?= $currencyId ?>"></ul>
+            <label>Observación
+                <textarea name="observacion" rows="5" maxlength="1000" required></textarea>
+            </label>
+            <label>Correos de sustento (opcional)
+                <input type="file" name="adjuntos[]" multiple accept=".eml,.msg,.pdf">
+                <small>Hasta 5 archivos .eml, .msg o PDF de 10 MB cada uno.</small>
+            </label>
+            <div class="collections-observation-actions">
+                <button type="button" class="button-secondary" data-observation-cancel="<?= $currencyId ?>">Cancelar</button>
+                <button type="submit">Guardar observación</button>
+            </div>
+        </form>
+    </dialog>
+    <?php endif; ?>
+    <?php if ($canEditObservations): ?>
+    <dialog id="observation-edit-dialog-<?= $currencyId ?>" class="collections-observation-dialog" aria-labelledby="observation-edit-title-<?= $currencyId ?>">
+        <form method="post" action="cobranzas.php<?= ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . e($_SERVER['QUERY_STRING']) : '' ?>">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+            <input type="hidden" name="accion" value="editar_observacion">
+            <input type="hidden" name="observacion_id" value="">
+            <input type="hidden" name="seccion" value="<?= $currencyId ?>">
+            <h2 id="observation-edit-title-<?= $currencyId ?>">Editar observación</h2>
+            <label>Observación
+                <textarea name="observacion" rows="5" maxlength="1000" required></textarea>
+            </label>
+            <div class="collections-observation-actions">
+                <button type="button" class="button-secondary" data-observation-edit-cancel="<?= $currencyId ?>">Cancelar</button>
+                <button type="submit">Guardar cambios</button>
+            </div>
+        </form>
+    </dialog>
+    <?php endif; ?>
     <?php $clientQuery = ['mes' => $monthValue, 'anio' => $yearValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id'], 'pagina_clientes_pen' => (int) $pageValues['PEN'], 'pagina_clientes_usd' => (int) $pageValues['USD']]; $pageKey = 'pagina_clientes_' . $currencyId; ?>
     <nav class="recurring-pagination" aria-label="Páginas de clientes">
         <?php if ($clientPage > 1): ?><a href="?<?= e(http_build_query(array_merge($clientQuery, [$pageKey => $clientPage - 1]))) ?>#clientes-con-deuda-<?= $currencyId ?>">Anterior</a><?php endif; ?>

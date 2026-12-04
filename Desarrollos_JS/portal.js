@@ -139,6 +139,76 @@ if (portalShell && sidebarToggle) {
         collectionsClientHelp.hidden = false;
     }
 
+    document.querySelectorAll("[data-observation-open]").forEach((openButton) => {
+        const id = openButton.dataset.observationOpen;
+        const dialog = document.getElementById(`observation-dialog-${id}`);
+        const list = document.querySelector(`[data-observation-list="${id}"]`);
+        const counter = document.querySelector(`[data-observation-count="${id}"]`);
+        const allBox = document.querySelector(`[data-observation-all="${id}"]`);
+        const boxes = Array.from(document.querySelectorAll(`[data-observation-client="${id}"]`));
+        if (!dialog || !list || !counter) return;
+
+        const selectedBoxes = () => boxes.filter((box) => box.checked);
+        const refresh = () => {
+            const count = selectedBoxes().length;
+            counter.textContent = String(count);
+            openButton.disabled = count === 0;
+            if (allBox) {
+                allBox.checked = count === boxes.length && count > 0;
+                allBox.indeterminate = count > 0 && count < boxes.length;
+            }
+        };
+        const openDialog = () => {
+            list.replaceChildren(...selectedBoxes().map((box) => {
+                const item = document.createElement("li");
+                item.textContent = `${box.dataset.name} (${box.value})`;
+                return item;
+            }));
+            dialog.showModal();
+            dialog.querySelector("textarea").focus();
+        };
+
+        boxes.forEach((box) => box.addEventListener("change", refresh));
+        if (allBox) {
+            allBox.addEventListener("change", () => {
+                boxes.forEach((box) => { box.checked = allBox.checked; });
+                refresh();
+            });
+        }
+        openButton.addEventListener("click", openDialog);
+        document.querySelectorAll(`[data-observation-single="${id}"]`).forEach((button) => {
+            button.addEventListener("click", () => {
+                boxes.forEach((box) => { box.checked = box.value === button.dataset.code; });
+                refresh();
+                openDialog();
+            });
+        });
+        document.querySelector(`[data-observation-cancel="${id}"]`).addEventListener("click", () => dialog.close());
+        refresh();
+    });
+
+    document.querySelectorAll("[data-observation-edit-cancel]").forEach((cancelButton) => {
+        const id = cancelButton.dataset.observationEditCancel;
+        const dialog = document.getElementById(`observation-edit-dialog-${id}`);
+        cancelButton.addEventListener("click", () => dialog.close());
+        document.querySelectorAll(`[data-observation-edit="${id}"]`).forEach((button) => {
+            button.addEventListener("click", () => {
+                dialog.querySelector("[name=observacion_id]").value = button.dataset.id;
+                const textarea = dialog.querySelector("textarea");
+                textarea.value = button.dataset.text;
+                dialog.showModal();
+                textarea.focus();
+            });
+        });
+    });
+
+    document.querySelectorAll(".recurring-payment-select").forEach((select) => {
+        select.addEventListener("change", () => {
+            select.form.submit();
+            select.disabled = true;
+        });
+    });
+
     document.querySelectorAll("form[data-confirm]").forEach((form) => {
         form.addEventListener("submit", (event) => {
             if (!window.confirm(form.dataset.confirm)) {
