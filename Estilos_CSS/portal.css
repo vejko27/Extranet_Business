@@ -470,7 +470,7 @@ th { color: #536a73; }
 .recurring-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; font-size: 13px; }
 .recurring-pagination a, .collections-panel a { color: #006d88; }
 @media print {
-    @page statement { size: A4 landscape; margin: 10mm; }
+    @page statement { size: A4 portrait; margin: 10mm; }
     @page payments { size: A4 portrait; margin: 10mm; }
     .sidebar, .portal-header, .personal-no-print, .personal-add, .personal-remove, .statement-no-print { display: none !important; }
     .portal-shell { display: block; min-height: 0; }
@@ -480,7 +480,17 @@ th { color: #536a73; }
     .statement-header { padding-bottom: 10px; }
     .statement-header .portal-brand { padding: 0; border: 0; }
     .statement-client, .statement-balance { break-inside: avoid; box-shadow: none; }
+    .statement-balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .statement-table { min-width: 0; }
+    .statement-table { width: 100%; table-layout: fixed; }
+    .statement-table th, .statement-table td { padding: 5px 3px; font-size: 9px; }
+    .statement-table th:nth-child(1) { width: 9%; }
+    .statement-table th:nth-child(2) { width: 10%; }
+    .statement-table th:nth-child(3) { width: 17%; }
+    .statement-table th:nth-child(4) { width: 15%; }
+    .statement-table th:nth-child(5), .statement-table th:nth-child(6) { width: 19%; }
+    .statement-table th:nth-child(7) { width: 11%; }
+    .statement-table .statement-amounts { min-width: 0; white-space: normal; }
     .statement-table thead { display: table-header-group; }
     .statement-payments-table { width: 100%; table-layout: fixed; }
     .statement-payments-table th, .statement-payments-table td { padding: 6px 4px; }
