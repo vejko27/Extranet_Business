@@ -95,7 +95,6 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
         <div>
             <h2>Datos del reporte</h2>
             <p><strong>Período:</strong> <?= e($load['desde']) ?> al <?= e($load['hasta']) ?></p>
-            <p><strong>Archivo:</strong> <?= e($load['archivo']) ?></p>
             <p><strong>Cargado:</strong> <?= e($load['creado_en']) ?></p>
         </div>
     </section>
