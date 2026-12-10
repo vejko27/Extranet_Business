@@ -409,8 +409,8 @@ th { color: #536a73; }
 .collections-review-list summary { color: #006d88; font-weight: 600; cursor: pointer; }
 .collections-review-form label { margin-bottom: 14px; }
 .collections-review-form button { margin-right: 8px; }
-.recurring-table { min-width: 1650px; table-layout: fixed; }
-.recurring-table-all-currencies { min-width: 2050px; }
+.recurring-table { min-width: 1690px; table-layout: fixed; }
+.recurring-table-all-currencies { min-width: 2090px; }
 .recurring-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
 .recurring-table th, .recurring-table td { vertical-align: middle; overflow-wrap: anywhere; }
 .recurring-table th:nth-child(1), .recurring-table td:nth-child(1) { width: 14%; }
@@ -428,7 +428,7 @@ th { color: #536a73; }
 .recurring-table-all-currencies th:nth-child(5), .recurring-table-all-currencies td:nth-child(5) { width: 8%; }
 .recurring-table-all-currencies th:nth-child(6), .recurring-table-all-currencies td:nth-child(6) { width: 7%; }
 .recurring-table-all-currencies th:nth-child(7), .recurring-table-all-currencies td:nth-child(7) { width: 10%; }
-.recurring-table th:nth-child(8), .recurring-table td:nth-child(8) { width: 155px; }
+.recurring-table th:nth-child(8), .recurring-table td:nth-child(8) { width: 195px; }
 .recurring-table:not(.recurring-table-all-currencies) th:nth-child(n+9):nth-child(-n+11),
 .recurring-table:not(.recurring-table-all-currencies) td:nth-child(n+9):nth-child(-n+11) { width: 6.5%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
 .recurring-table:not(.recurring-table-all-currencies) th:nth-child(12),

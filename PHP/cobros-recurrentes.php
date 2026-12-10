@@ -312,7 +312,7 @@ if ($returnQuery !== null) {
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas; desplázate dentro de la tabla para recorrer los documentos.</p>
     <div class="table-wrap" role="region" aria-label="Listado de documentos" tabindex="0">
         <table class="recurring-table<?= $allCurrencies ? ' recurring-table-all-currencies' : '' ?>">
-            <thead><tr><th>Cliente</th><th>RUC / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th>Pago</th><th>Fecha de ingreso</th><?php if ($allCurrencies): ?><th>Cargo (S/)</th><th>Abono (S/)</th><th>Saldo (S/)</th><th>Cargo (US$)</th><th>Abono (US$)</th><th>Saldo (US$)</th><?php else: ?><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><?php endif; ?><th>Referencia</th></tr></thead>
+            <thead><tr><th>Cliente</th><th>RUC / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th>Pago</th><th>Fecha de Ingreso en Banco</th><?php if ($allCurrencies): ?><th>Cargo (S/)</th><th>Abono (S/)</th><th>Saldo (S/)</th><th>Cargo (US$)</th><th>Abono (US$)</th><th>Saldo (US$)</th><?php else: ?><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><?php endif; ?><th>Referencia</th></tr></thead>
             <tbody><?php foreach ($rows as $item):
                 $status = $statusForDocument($item);
             ?><tr>
@@ -348,7 +348,7 @@ if ($returnQuery !== null) {
                         <input type="hidden" name="importacion_id" value="<?= (int) $load['id'] ?>">
                         <input type="hidden" name="cliente_codigo" value="<?= e($item['cliente_codigo']) ?>">
                         <input type="hidden" name="documento" value="<?= e($item['documento']) ?>">
-                        <input type="date" name="fecha_ingreso" min="1000-01-01" max="9999-12-31" value="<?= e($item['fecha_ingreso'] ?? '') ?>" aria-label="Fecha de ingreso del documento <?= e($item['documento']) ?>">
+                        <input type="date" name="fecha_ingreso" min="1000-01-01" max="9999-12-31" value="<?= e($item['fecha_ingreso'] ?? '') ?>" aria-label="Fecha de Ingreso en Banco del documento <?= e($item['documento']) ?>">
                         <button type="submit">Guardar</button>
                     </form>
                     <?php else: ?>
