@@ -57,7 +57,7 @@ $formatDate = static function (string $value): string {
 
 portalStart('Reporte de pagos');
 ?>
-<section class="statement-page">
+<section class="statement-page statement-payments-report">
     <div class="statement-actions statement-no-print">
         <button type="button" class="statement-print" hidden>Imprimir / Guardar PDF</button>
     </div>

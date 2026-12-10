@@ -464,15 +464,24 @@ th { color: #536a73; }
 .recurring-pagination a, .collections-panel a { color: #006d88; }
 @media print {
     @page statement { size: A4 landscape; margin: 10mm; }
+    @page payments { size: A4 portrait; margin: 10mm; }
     .sidebar, .portal-header, .personal-no-print, .personal-add, .personal-remove, .statement-no-print { display: none !important; }
     .portal-shell { display: block; min-height: 0; }
     .statement-main { max-width: none; margin: 0; padding: 0; }
     .statement-page { page: statement; }
+    .statement-payments-report { page: payments; }
     .statement-header { padding-bottom: 10px; }
     .statement-header .portal-brand { padding: 0; border: 0; }
     .statement-client, .statement-balance { break-inside: avoid; box-shadow: none; }
     .statement-table { min-width: 0; }
     .statement-table thead { display: table-header-group; }
+    .statement-payments-table { width: 100%; table-layout: fixed; }
+    .statement-payments-table th, .statement-payments-table td { padding: 6px 4px; }
+    .statement-payments-table thead th:nth-child(1) { width: 13%; }
+    .statement-payments-table thead th:nth-child(2) { width: 23%; }
+    .statement-payments-table thead th:nth-child(3), .statement-payments-table thead th:nth-child(4) { width: 12%; }
+    .statement-payments-table thead th:nth-child(5), .statement-payments-table thead th:nth-child(6) { width: 20%; }
+    .statement-payments-table .statement-amounts { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
     .statement-payments-table tfoot { display: table-row-group; }
     .statement-table tr { break-inside: avoid; }
     .statement-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
