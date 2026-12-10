@@ -23,8 +23,7 @@ if (!isset($clients, $types, $answers, $statuses, $canCreate, $canEdit, $canArch
             </tr></thead>
             <tbody>
             <?php foreach ($clients as $index => $client): ?>
-                <?php $classification = $canViewClassification && $client['estado'] === 'homologado' ? criticidadBasc($client) : null; ?>
-                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-state="<?= e($client['estado'] === '' ? 'sin_indicar' : $client['estado']) ?>"<?php if ($canViewClassification): ?> data-classification="<?= e($classification['key'] ?? 'no_evaluado') ?>"<?php endif; ?>>
+                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-state="<?= e($client['estado'] === '' ? 'sin_indicar' : $client['estado']) ?>">
                     <td data-label="N.º"><?= $index + 1 ?></td>
                     <td data-label="Razón social"><?= e($client['razon_social']) ?></td>
                     <td data-label="RUC"><?= $client['ruc'] !== '' ? e($client['ruc']) : '—' ?></td>

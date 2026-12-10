@@ -5,12 +5,10 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 exigirPermiso('Clientes', 'ver');
 require __DIR__ . '/clientes-comunes.php';
-require __DIR__ . '/basc-criticidad.php';
 
 $canCreate = puede('Clientes', 'crear');
 $canEdit = puede('Clientes', 'editar');
 $canArchive = puede('Clientes', 'eliminar');
-$canViewClassification = puede('BASC Comercial', 'ver');
 $values = [
     'razon_social' => '', 'ruc' => '', 'tipo' => '', 'certificado' => '',
     'acuerdo_seguridad' => '', 'ddjj' => '', 'estado' => '', 'motivo_pendiente' => '',
@@ -127,11 +125,7 @@ try {
             $values[$key] = $editing[$key];
         }
     }
-    $clientQuery = $canViewClassification
-        ? 'SELECT c.*, m.cadena_suministro, m.contacto_mercaderia, m.menos_dos_anos, m.sin_certificacion, m.sin_historial
-           FROM clientes c LEFT JOIN basc_matriz_clientes m ON m.cliente_id = c.id WHERE c.archivado = 0 ORDER BY c.razon_social, c.id'
-        : 'SELECT c.* FROM clientes c WHERE c.archivado = 0 ORDER BY c.razon_social, c.id';
-    $clients = $db->query($clientQuery)->fetchAll();
+    $clients = $db->query('SELECT c.* FROM clientes c WHERE c.archivado = 0 ORDER BY c.razon_social, c.id')->fetchAll();
     $archivedClients = $canArchive
         ? $db->query('SELECT id, razon_social, ruc FROM clientes WHERE archivado = 1 ORDER BY razon_social, id')->fetchAll()
         : [];

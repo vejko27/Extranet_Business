@@ -32,16 +32,12 @@ rsort($years, SORT_NUMERIC);
             <option value="sin_indicar">Sin indicar</option>
         </select>
         <?php endif; ?>
-        <?php if ((!empty($clientFilters) && !empty($canViewClassification)) || !empty($bascClassificationFilter)): ?>
+        <?php if (!empty($bascClassificationFilter)): ?>
         <label for="clients-search-classification">Criticidad:</label>
         <select id="clients-search-classification">
             <option value="">Todas</option>
             <option value="critico">Crítico</option>
             <option value="no_critico">No crítico</option>
-            <?php if (empty($bascClassificationFilter)): ?>
-            <option value="sin_clasificar">Sin clasificar</option>
-            <option value="no_evaluado">No evaluado</option>
-            <?php endif; ?>
         </select>
         <?php endif; ?>
         <label class="sr-only" for="clients-search-input">Buscar clientes</label>
