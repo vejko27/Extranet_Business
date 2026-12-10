@@ -77,6 +77,7 @@ try {
         $before = $baseId === null ? [] : filasCargaCobranzas($db, $baseId);
     }
     $changes = compararCobranzas($before, $after);
+    $bankDates = $baseId === null ? [] : fechasIngresoCargaCobranzas($db, $baseId);
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
     exit(e($exception->getMessage()));
@@ -104,7 +105,7 @@ portalStart('Historial de cargas');
         <button type="submit">Consultar</button>
     </form>
 <?php endif; ?>
-<p class="collections-notice">Las ausencias con deuda positiva se señalan como <strong>pago inferido</strong>, no confirmado. No se crean abonos ni se modifica la carga anterior. Cambios de código o número de documento pueden aparecer como una ausencia y un documento nuevo.</p>
+<p class="collections-notice">Los documentos ausentes con fecha de ingreso en banco muestran la fecha registrada actualmente. Sin esa fecha, las ausencias con deuda positiva se señalan como <strong>pago inferido</strong>, no confirmado. Las fechas pueden cambiar también en el historial de cargas. No se crean abonos ni se modifica la carga anterior. Cambios de código o número de documento pueden aparecer como una ausencia y un documento nuevo.</p>
 <?php if (!$pending && $baseId === null): ?><p class="collections-notice">Esta carga no tiene una carga anterior para comparar.</p><?php endif; ?>
 <section class="card recurring-list collections-review-list">
     <details>
@@ -120,10 +121,12 @@ portalStart('Historial de cargas');
     <?php if (!$changes[$type]): ?><p>No hay documentos en esta categoría.</p><?php endif; ?>
     <?php foreach ($changes[$type] as $change):
         $group = $change['despues'] ?? $change['antes'];
-        $inferred = $type === 'ausentes' && ($group['importes'][2] > 0 || $group['importes'][5] > 0);
+        $key = json_encode([$group['codigo'], $group['documento']], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $bankDate = $type === 'ausentes' ? ($bankDates[$key] ?? null) : null;
+        $inferred = $type === 'ausentes' && $bankDate === null && ($group['importes'][2] > 0 || $group['importes'][5] > 0);
     ?>
     <details>
-        <summary><?= e($group['nombre'] . ' (' . $group['codigo'] . ') — ' . $group['documento']) ?><?= $inferred ? ' — deuda ausente: pago inferido' : ($type === 'ausentes' ? ' — ausente, sin deuda positiva' : '') ?></summary>
+        <summary><?= e($group['nombre'] . ' (' . $group['codigo'] . ') — ' . $group['documento']) ?><?php if ($bankDate !== null): ?> — ausente: ingreso en banco registrado el <?= e((new DateTimeImmutable($bankDate))->format('d/m/Y')) ?><?php elseif ($inferred): ?> — deuda ausente: pago inferido<?php elseif ($type === 'ausentes'): ?> — ausente, sin deuda positiva<?php endif; ?></summary>
         <?php foreach (['antes' => 'Carga anterior', 'despues' => 'Reporte nuevo'] as $side => $sideLabel):
             $version = $change[$side];
             if ($version === null) { continue; }

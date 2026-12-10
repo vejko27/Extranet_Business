@@ -122,6 +122,34 @@ function cambiarFechaIngresoCobranzas(PDO $db, int $loadId, string $clientCode, 
     $statement->execute([$clientCode, $document, $date === '' ? null : $date]);
 }
 
+function documentosPagadosCobranzas(PDO $db, string $from, string $to, string $search): array
+{
+    $sql = "SELECT d.cliente_codigo, d.cliente_nombre, d.documento, d.orden, d.emision,
+        d.cargo_pen, d.abono_pen, d.saldo_pen, d.cargo_usd, d.abono_usd, d.saldo_usd,
+        ep.fecha_ingreso, i.creado_en AS carga_creada_en
+        FROM (
+            SELECT d.cliente_codigo, d.documento, MAX(d.importacion_id) AS importacion_id
+            FROM cobranzas_estados_pago ep
+            JOIN cobranzas_documentos d ON d.cliente_codigo = ep.cliente_codigo AND d.documento = ep.documento
+            WHERE ep.estado_pago = 'Pagado' AND ep.fecha_ingreso BETWEEN ? AND ?
+            GROUP BY d.cliente_codigo, d.documento
+        ) ultima
+        JOIN cobranzas_documentos d ON d.cliente_codigo = ultima.cliente_codigo
+            AND d.documento = ultima.documento AND d.importacion_id = ultima.importacion_id
+        JOIN cobranzas_estados_pago ep ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
+        JOIN cobranzas_importaciones i ON i.id = d.importacion_id";
+    $params = [$from, $to];
+    if ($search !== '') {
+        $sql .= ' WHERE (d.cliente_nombre LIKE ? OR d.cliente_codigo LIKE ?)';
+        $params[] = '%' . $search . '%';
+        $params[] = '%' . $search . '%';
+    }
+    $sql .= ' ORDER BY d.cliente_codigo, d.documento, d.fila';
+    $statement = $db->prepare($sql);
+    $statement->execute($params);
+    return $statement->fetchAll();
+}
+
 function agregarObservacionesCobranzas(PDO $db, int $loadId, array $clientCodes, string $text, int $userId, array $attachments = []): int
 {
     $text = trim($text);

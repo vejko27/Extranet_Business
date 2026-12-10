@@ -8,6 +8,21 @@ function filasCargaCobranzas(PDO $db, int $loadId): array
     return $statement->fetchAll(PDO::FETCH_NUM);
 }
 
+function fechasIngresoCargaCobranzas(PDO $db, int $loadId): array
+{
+    $statement = $db->prepare("SELECT DISTINCT d.cliente_codigo, d.documento, ep.fecha_ingreso
+        FROM cobranzas_documentos d
+        JOIN cobranzas_estados_pago ep ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
+        WHERE d.importacion_id = ? AND ep.fecha_ingreso IS NOT NULL");
+    $statement->execute([$loadId]);
+    $dates = [];
+    foreach ($statement->fetchAll() as $row) {
+        $key = json_encode([$row['cliente_codigo'], $row['documento']], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $dates[$key] = $row['fecha_ingreso'];
+    }
+    return $dates;
+}
+
 function agruparDocumentosCobranzas(array $rows): array
 {
     $groups = [];

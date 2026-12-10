@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/auth.php';
+require __DIR__ . '/layout.php';
+require __DIR__ . '/cobranzas-datos.php';
+exigirPermiso('Cobranzas', 'ver');
+
+$today = new DateTimeImmutable('today');
+$weekStart = $today->modify('monday this week');
+$from = $_GET['desde'] ?? $weekStart->format('Y-m-d');
+$to = $_GET['hasta'] ?? $weekStart->modify('+6 days')->format('Y-m-d');
+$search = $_GET['cliente'] ?? '';
+$validDate = static function (mixed $value): bool {
+    if (!is_string($value) || preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $value, $parts) !== 1) {
+        return false;
+    }
+    return (int) $parts[1] >= 1000 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+};
+if (!$validDate($from) || !$validDate($to) || $from > $to
+    || !is_string($search) || mb_strlen($search) > 100
+) {
+    http_response_code(400);
+    exit('Selecciona un período y un cliente válidos.');
+}
+$search = trim($search);
+
+try {
+    $documents = documentosPagadosCobranzas($db, $from, $to, $search);
+} catch (PDOException $exception) {
+    error_log('Smart Business reporte de pagos: ' . $exception->getMessage());
+    http_response_code(503);
+    exit('No se pudo consultar el reporte de pagos. Contacta al administrador.');
+}
+
+$clients = [];
+foreach ($documents as $document) {
+    $clients[$document['cliente_codigo']][] = $document;
+}
+$formatDate = static function (string $value): string {
+    return (new DateTimeImmutable($value))->format('d/m/Y');
+};
+
+portalStart('Reporte de pagos');
+?>
+<section class="statement-page">
+    <div class="statement-actions statement-no-print">
+        <button type="button" class="statement-print" hidden>Imprimir / Guardar PDF</button>
+    </div>
+    <header class="statement-header">
+        <?php portalBrand(); ?>
+        <div class="statement-title">
+            <p class="statement-eyebrow">Cobranzas</p>
+            <h1>Reporte de pagos</h1>
+            <p>Generado el <?= e(date('d/m/Y H:i')) ?></p>
+        </div>
+    </header>
+    <form method="get" class="card recurring-filters recurring-search statement-no-print">
+        <label>Desde <input type="date" name="desde" min="1000-01-01" max="9999-12-31" value="<?= e($from) ?>" required></label>
+        <label>Hasta <input type="date" name="hasta" min="1000-01-01" max="9999-12-31" value="<?= e($to) ?>" required></label>
+        <label>Cliente o RUC / código <input type="search" name="cliente" maxlength="100" value="<?= e($search) ?>"></label>
+        <button type="submit">Consultar</button>
+    </form>
+    <section class="statement-client" aria-label="Datos del reporte">
+        <div>
+            <h2>Fecha de ingreso en banco</h2>
+            <p>Del <?= e($formatDate($from)) ?> al <?= e($formatDate($to)) ?></p>
+            <p><strong>Cliente o código:</strong> <?= $search === '' ? 'Todos' : e($search) ?></p>
+        </div>
+        <div>
+            <h2>Resultados</h2>
+            <p><?= count($clients) ?> cliente(s), <?= count($documents) ?> partida(s).</p>
+            <p>Solo documentos actualmente marcados «Pagado» con fecha de banco en el período.</p>
+        </div>
+    </section>
+    <p class="statement-note">Los importes son cargos, abonos y saldos de la última carga en la que apareció cada documento; no son importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
+    <?php if (!$clients): ?>
+        <p>No hay pagos registrados con estos filtros.</p>
+    <?php endif; ?>
+    <?php foreach ($clients as $clientDocuments): $client = $clientDocuments[0]; ?>
+    <section class="statement-movements">
+        <h2><?= e($client['cliente_nombre']) ?> (<?= e($client['cliente_codigo']) ?>)</h2>
+        <div class="table-wrap">
+            <table class="statement-table">
+                <thead><tr><th>Ingreso en banco</th><th>Documento / orden</th><th>Emisión</th><th>Última carga</th><th>Soles<br><small>Cargo / abono / saldo</small></th><th>Dólares<br><small>Cargo / abono / saldo</small></th></tr></thead>
+                <tbody>
+                <?php foreach ($clientDocuments as $document): ?>
+                <tr>
+                    <td><?= e($formatDate($document['fecha_ingreso'])) ?></td>
+                    <td><?= e($document['documento']) ?><?php if ($document['orden'] !== ''): ?><br><small>Orden: <?= e($document['orden']) ?></small><?php endif; ?></td>
+                    <td><?= e($formatDate($document['emision'])) ?></td>
+                    <td><?= e($formatDate($document['carga_creada_en'])) ?></td>
+                    <td class="statement-amounts"><span>C: <?= e(dineroCobranzas($document['cargo_pen'], 'PEN')) ?></span><span>A: <?= e(dineroCobranzas($document['abono_pen'], 'PEN')) ?></span><strong>S: <?= e(dineroCobranzas($document['saldo_pen'], 'PEN')) ?></strong></td>
+                    <td class="statement-amounts"><span>C: <?= e(dineroCobranzas($document['cargo_usd'], 'USD')) ?></span><span>A: <?= e(dineroCobranzas($document['abono_usd'], 'USD')) ?></span><strong>S: <?= e(dineroCobranzas($document['saldo_usd'], 'USD')) ?></strong></td>
+                </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <?php endforeach; ?>
+</section>
+<?php portalEnd(); ?>

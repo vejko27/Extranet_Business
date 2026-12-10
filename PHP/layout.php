@@ -119,7 +119,7 @@ function portalStart(string $title): void
                 </details>
             <?php endif; ?>
             <?php if ($canViewCollections): ?>
-                <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php', 'estado-cuenta.php'], true) ? ' open' : '' ?>>
+                <details class="sidebar-group"<?= in_array($page, ['cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php', 'cobranzas-pagos.php', 'estado-cuenta.php'], true) ? ' open' : '' ?>>
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Cobranza Básica">
                         <span class="sidebar-icon" aria-hidden="true">C</span>
                         <span class="sidebar-label">Cobranza Básica</span>
@@ -129,6 +129,7 @@ function portalStart(string $title): void
                         <?php sidebarLink('cobranzas.php', 'Dashboard', 'D', $page === 'cobranzas.php'); ?>
                         <?php sidebarLink('cobros-recurrentes.php', 'Clientes por Cobrar', 'C', $page === 'cobros-recurrentes.php'); ?>
                         <?php sidebarLink('cobranzas-revision.php?historial=1', 'Historial de cargas', 'H', $page === 'cobranzas-revision.php'); ?>
+                        <?php sidebarLink('cobranzas-pagos.php', 'Reporte de pagos', 'P', $page === 'cobranzas-pagos.php'); ?>
                     </div>
                 </details>
             <?php endif; ?>
@@ -196,7 +197,7 @@ function portalStart(string $title): void
         </form>
     </aside>
     <div class="portal-content">
-        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php' && $page !== 'cobranzas-revision.php' && $page !== 'estado-cuenta.php'): ?>
+        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php' && $page !== 'cobranzas-revision.php' && $page !== 'cobranzas-pagos.php' && $page !== 'estado-cuenta.php'): ?>
         <header class="portal-header">
             <?php portalBrand(); ?>
             <div class="portal-heading">
@@ -205,7 +206,7 @@ function portalStart(string $title): void
             </div>
         </header>
         <?php endif; ?>
-        <main<?= $page === 'estado-cuenta.php' ? ' class="clients-main statement-main"' : ($page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php'], true) ? ' class="clients-main"' : '')))) ?>>
+        <main<?= in_array($page, ['estado-cuenta.php', 'cobranzas-pagos.php'], true) ? ' class="clients-main statement-main"' : ($page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php'], true) ? ' class="clients-main"' : '')))) ?>>
     <?php
 }
 
