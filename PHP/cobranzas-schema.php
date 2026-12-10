@@ -50,9 +50,14 @@ function instalarEsquemaCobranzas(PDO $db): void
         estado_pago ENUM('Pendiente', 'Pagado') NOT NULL DEFAULT 'Pendiente',
         pagado_en DATETIME NULL,
         pagado_por INT UNSIGNED NULL,
+        fecha_ingreso DATE NULL,
         PRIMARY KEY (cliente_codigo, documento),
         FOREIGN KEY (pagado_por) REFERENCES usuarios(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $hasBankDate = (int) $db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cobranzas_estados_pago' AND COLUMN_NAME = 'fecha_ingreso'")->fetchColumn();
+    if ($hasBankDate === 0) {
+        $db->exec('ALTER TABLE cobranzas_estados_pago ADD COLUMN fecha_ingreso DATE NULL');
+    }
     $db->exec("CREATE TABLE IF NOT EXISTS cobranzas_adjuntos (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         nombre VARCHAR(255) NOT NULL,

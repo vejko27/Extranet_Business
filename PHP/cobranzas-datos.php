@@ -95,8 +95,31 @@ function cambiarEstadoPagoCobranzas(PDO $db, int $loadId, string $clientCode, st
         ON DUPLICATE KEY UPDATE
             pagado_en = CASE WHEN VALUES(estado_pago) = 'Pagado' THEN IF(estado_pago = 'Pagado', pagado_en, CURRENT_TIMESTAMP) ELSE NULL END,
             pagado_por = CASE WHEN VALUES(estado_pago) = 'Pagado' THEN IF(estado_pago = 'Pagado', pagado_por, VALUES(pagado_por)) ELSE NULL END,
+            fecha_ingreso = CASE WHEN VALUES(estado_pago) = 'Pendiente' THEN NULL ELSE fecha_ingreso END,
             estado_pago = VALUES(estado_pago)");
     $statement->execute([$clientCode, $document, $state, $state, $state === 'Pagado' ? $userId : null]);
+}
+
+function cambiarFechaIngresoCobranzas(PDO $db, int $loadId, string $clientCode, string $document, string $date): void
+{
+    if ($loadId < 1 || $clientCode === '' || mb_strlen($clientCode) > 100
+        || $document === '' || mb_strlen($document) > 150
+    ) {
+        throw new InvalidArgumentException('Los datos del documento no son válidos.');
+    }
+    if ($date !== '' && (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $date, $parts) !== 1
+        || (int) $parts[1] < 1000 || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]))
+    ) {
+        throw new InvalidArgumentException('Selecciona una fecha de ingreso válida.');
+    }
+    $exists = $db->prepare('SELECT 1 FROM cobranzas_documentos WHERE importacion_id = ? AND cliente_codigo = ? AND documento = ? LIMIT 1');
+    $exists->execute([$loadId, $clientCode, $document]);
+    if ($exists->fetchColumn() === false) {
+        throw new InvalidArgumentException('El documento no pertenece a la carga seleccionada.');
+    }
+    $statement = $db->prepare('INSERT INTO cobranzas_estados_pago (cliente_codigo, documento, fecha_ingreso)
+        VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE fecha_ingreso = VALUES(fecha_ingreso)');
+    $statement->execute([$clientCode, $document, $date === '' ? null : $date]);
 }
 
 function agregarObservacionesCobranzas(PDO $db, int $loadId, array $clientCodes, string $text, int $userId, array $attachments = []): int

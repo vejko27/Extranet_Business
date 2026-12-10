@@ -41,6 +41,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log('Smart Business actualización de pago de cobranzas: ' . $exception->getMessage());
             $error = 'No se pudo actualizar el estado de pago. Contacta al administrador.';
         }
+    } elseif (($_POST['accion'] ?? null) === 'cambiar_fecha_ingreso') {
+        $importId = $_POST['importacion_id'] ?? null;
+        $clientCode = $_POST['cliente_codigo'] ?? null;
+        $document = $_POST['documento'] ?? null;
+        $date = $_POST['fecha_ingreso'] ?? null;
+        if (!is_string($importId) || !ctype_digit($importId)
+            || !is_string($clientCode) || !is_string($document) || !is_string($date)
+        ) {
+            http_response_code(400);
+            exit('Los datos de la fecha de ingreso no son válidos.');
+        }
+        try {
+            cambiarFechaIngresoCobranzas($db, (int) $importId, $clientCode, $document, $date);
+            $queryString = http_build_query($_GET);
+            header('Location: cobros-recurrentes.php' . ($queryString !== '' ? '?' . $queryString : '') . '#detalle-documentos', true, 303);
+            exit;
+        } catch (InvalidArgumentException $exception) {
+            $error = $exception->getMessage();
+        } catch (PDOException $exception) {
+            error_log('Smart Business fecha de ingreso de cobranzas: ' . $exception->getMessage());
+            $error = 'No se pudo guardar la fecha de ingreso. Contacta al administrador.';
+        }
     } else {
         try {
             require __DIR__ . '/cobranzas-importar.php';
@@ -173,7 +195,7 @@ if ($load !== null) {
         $offset = ($pageNumber - 1) * 50;
         $statement = $db->prepare("SELECT d.*, DATEDIFF(CURDATE(), d.vencimiento_documento) AS dias_vencidos,
             COALESCE(ep.estado_pago, 'Pendiente') AS estado_pago,
-            DATE_FORMAT(ep.pagado_en, '%d/%m/%Y %H:%i') AS pagado_en_formato
+            DATE_FORMAT(ep.pagado_en, '%d/%m/%Y %H:%i') AS pagado_en_formato, ep.fecha_ingreso
             FROM (
                 SELECT * FROM cobranzas_documentos WHERE $where
                 ORDER BY vencimiento_documento IS NULL, vencimiento_documento, id LIMIT 50 OFFSET $offset
@@ -290,7 +312,7 @@ if ($returnQuery !== null) {
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas; desplázate dentro de la tabla para recorrer los documentos.</p>
     <div class="table-wrap" role="region" aria-label="Listado de documentos" tabindex="0">
         <table class="recurring-table<?= $allCurrencies ? ' recurring-table-all-currencies' : '' ?>">
-            <thead><tr><th>Cliente</th><th>RUC / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th>Pago</th><?php if ($allCurrencies): ?><th>Cargo (S/)</th><th>Abono (S/)</th><th>Saldo (S/)</th><th>Cargo (US$)</th><th>Abono (US$)</th><th>Saldo (US$)</th><?php else: ?><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><?php endif; ?><th>Referencia</th></tr></thead>
+            <thead><tr><th>Cliente</th><th>RUC / código</th><th>Documento / orden</th><th>Emisión</th><th>Vencimiento (columna D)</th><th>Estado</th><th>Pago</th><th>Fecha de ingreso</th><?php if ($allCurrencies): ?><th>Cargo (S/)</th><th>Abono (S/)</th><th>Saldo (S/)</th><th>Cargo (US$)</th><th>Abono (US$)</th><th>Saldo (US$)</th><?php else: ?><th><?= $currency === 'PEN' ? 'Cargo (Q)' : 'Cargo' ?></th><th><?= $currency === 'PEN' ? 'Abono (R)' : 'Abono' ?></th><th><?= $currency === 'PEN' ? 'Saldo (S)' : 'Saldo' ?></th><?php endif; ?><th>Referencia</th></tr></thead>
             <tbody><?php foreach ($rows as $item):
                 $status = $statusForDocument($item);
             ?><tr>
@@ -317,6 +339,21 @@ if ($returnQuery !== null) {
                     <strong><?= e($item['estado_pago']) ?></strong>
                     <?php endif; ?>
                     <?php if ($item['estado_pago'] === 'Pagado' && $item['pagado_en_formato'] !== null): ?><small><?= e($item['pagado_en_formato']) ?></small><?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($canChangePayment): ?>
+                    <form method="post" class="recurring-bank-date-form">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+                        <input type="hidden" name="accion" value="cambiar_fecha_ingreso">
+                        <input type="hidden" name="importacion_id" value="<?= (int) $load['id'] ?>">
+                        <input type="hidden" name="cliente_codigo" value="<?= e($item['cliente_codigo']) ?>">
+                        <input type="hidden" name="documento" value="<?= e($item['documento']) ?>">
+                        <input type="date" name="fecha_ingreso" min="1000-01-01" max="9999-12-31" value="<?= e($item['fecha_ingreso'] ?? '') ?>" aria-label="Fecha de ingreso del documento <?= e($item['documento']) ?>">
+                        <button type="submit">Guardar</button>
+                    </form>
+                    <?php else: ?>
+                    <?= $item['fecha_ingreso'] === null ? '—' : e($item['fecha_ingreso']) ?>
+                    <?php endif; ?>
                 </td>
                 <?php if ($allCurrencies): ?>
                     <td><?= e(dineroCobranzas($item['cargo_pen'], 'PEN')) ?></td><td><?= e(dineroCobranzas($item['abono_pen'], 'PEN')) ?></td><td><?= e(dineroCobranzas($item['saldo_pen'], 'PEN')) ?></td>

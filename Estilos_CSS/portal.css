@@ -409,8 +409,8 @@ th { color: #536a73; }
 .collections-review-list summary { color: #006d88; font-weight: 600; cursor: pointer; }
 .collections-review-form label { margin-bottom: 14px; }
 .collections-review-form button { margin-right: 8px; }
-.recurring-table { min-width: 1450px; table-layout: fixed; }
-.recurring-table-all-currencies { min-width: 1850px; }
+.recurring-table { min-width: 1650px; table-layout: fixed; }
+.recurring-table-all-currencies { min-width: 2050px; }
 .recurring-table th { background: #f8fafc; font-size: 12px; white-space: nowrap; }
 .recurring-table th, .recurring-table td { vertical-align: middle; overflow-wrap: anywhere; }
 .recurring-table th:nth-child(1), .recurring-table td:nth-child(1) { width: 14%; }
@@ -428,14 +428,15 @@ th { color: #536a73; }
 .recurring-table-all-currencies th:nth-child(5), .recurring-table-all-currencies td:nth-child(5) { width: 8%; }
 .recurring-table-all-currencies th:nth-child(6), .recurring-table-all-currencies td:nth-child(6) { width: 7%; }
 .recurring-table-all-currencies th:nth-child(7), .recurring-table-all-currencies td:nth-child(7) { width: 10%; }
-.recurring-table:not(.recurring-table-all-currencies) th:nth-child(n+8):nth-child(-n+10),
-.recurring-table:not(.recurring-table-all-currencies) td:nth-child(n+8):nth-child(-n+10) { width: 6.5%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
-.recurring-table:not(.recurring-table-all-currencies) th:nth-child(11),
-.recurring-table:not(.recurring-table-all-currencies) td:nth-child(11) { width: 8.5%; }
-.recurring-table-all-currencies th:nth-child(n+8):nth-child(-n+13),
-.recurring-table-all-currencies td:nth-child(n+8):nth-child(-n+13) { width: 5.8%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
-.recurring-table-all-currencies th:nth-child(14),
-.recurring-table-all-currencies td:nth-child(14) { width: 6.2%; }
+.recurring-table th:nth-child(8), .recurring-table td:nth-child(8) { width: 155px; }
+.recurring-table:not(.recurring-table-all-currencies) th:nth-child(n+9):nth-child(-n+11),
+.recurring-table:not(.recurring-table-all-currencies) td:nth-child(n+9):nth-child(-n+11) { width: 6.5%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
+.recurring-table:not(.recurring-table-all-currencies) th:nth-child(12),
+.recurring-table:not(.recurring-table-all-currencies) td:nth-child(12) { width: 8.5%; }
+.recurring-table-all-currencies th:nth-child(n+9):nth-child(-n+14),
+.recurring-table-all-currencies td:nth-child(n+9):nth-child(-n+14) { width: 5.8%; padding-right: 6px; padding-left: 6px; text-align: right; white-space: nowrap; }
+.recurring-table-all-currencies th:nth-child(15),
+.recurring-table-all-currencies td:nth-child(15) { width: 6.2%; }
 .recurring-payment-cell strong, .recurring-payment-cell small { display: block; }
 .recurring-payment-cell small { margin-top: 3px; color: #63747b; font-size: 11px; }
 .recurring-payment-form { margin: 0; }
@@ -443,6 +444,9 @@ th { color: #536a73; }
 .recurring-payment-pending { color: #8a5a00; background-color: #fff7e0; }
 .recurring-payment-paid { color: #1d6b3a; background-color: #e6f5ec; }
 .recurring-payment-form button { min-height: 40px; padding: 6px 8px; font-size: 11px; }
+.recurring-bank-date-form { display: grid; gap: 4px; margin: 0; }
+.recurring-bank-date-form input { width: 100%; min-width: 0; padding: 5px; }
+.recurring-bank-date-form button { min-height: 32px; padding: 4px 8px; font-size: 12px; }
 .recurring-list .table-wrap { max-height: 70vh; overflow: auto; }
 .recurring-table thead th { position: sticky; top: 0; z-index: 1; }
 .recurring-empty { margin: 0; padding: 30px 12px; color: #63747b; font-size: 13px; text-align: center; }
