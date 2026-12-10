@@ -2,3 +2,6 @@
 *.sql
 /vendor/
 /PHP/tests/
+!/SQL/
+/SQL/*
+!/SQL/2026-12-10_15-29_facturacion.sql

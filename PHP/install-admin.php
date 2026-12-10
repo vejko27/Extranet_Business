@@ -71,6 +71,7 @@ try {
     $db->beginTransaction();
     $db->exec("INSERT INTO roles (id, nombre) VALUES (1, 'Administrador'), (2, 'Usuario')
         ON DUPLICATE KEY UPDATE id = id");
+    $db->exec("INSERT INTO roles (nombre) VALUES ('Facturación') ON DUPLICATE KEY UPDATE id = id");
     $roles = $db->query('SELECT id, nombre FROM roles WHERE id IN (1, 2) ORDER BY id')->fetchAll();
     if (count($roles) !== 2 || $roles[0]['nombre'] !== 'Administrador' || $roles[1]['nombre'] !== 'Usuario') {
         throw new RuntimeException('Los roles existentes no coinciden con los roles iniciales.');

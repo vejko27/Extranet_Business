@@ -5,6 +5,7 @@ $areas = [
     'operaciones' => 'Operaciones',
     'comercial' => 'Comercial',
     'contabilidad' => 'Contabilidad',
+    'facturacion' => 'Facturación',
     'cobranzas' => 'Cobranzas',
     'gerencia' => 'Gerencia',
     'industrial' => 'Industrial',
