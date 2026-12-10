@@ -132,8 +132,10 @@ try {
             $error = 'Revisa el título y la descripción.';
         } elseif ($uploadError === UPLOAD_ERR_NO_FILE && $action === 'crear') {
             $error = 'Selecciona un archivo PDF.';
+        } elseif ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+            $error = 'El servidor rechazó el PDF por su tamaño. Para admitir archivos de hasta 50 MB, configura upload_max_filesize = 50M y post_max_size = 64M en PHP y reinicia el servicio.';
         } elseif ($uploadError !== UPLOAD_ERR_NO_FILE && $uploadError !== UPLOAD_ERR_OK) {
-            $error = 'No se pudo subir el archivo. Comprueba el tamaño permitido por el servidor.';
+            $error = 'El servidor no pudo recibir el PDF (error de carga ' . $uploadError . '). Revisa el espacio temporal y los permisos de escritura.';
         } elseif ($uploadError === UPLOAD_ERR_OK) {
             $tmp = is_string($upload['tmp_name'] ?? null) ? $upload['tmp_name'] : '';
             $name = is_string($upload['name'] ?? null) ? $upload['name'] : '';
