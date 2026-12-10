@@ -11,6 +11,7 @@ $weekStart = $today->modify('monday this week');
 $from = $_GET['desde'] ?? $weekStart->format('Y-m-d');
 $to = $_GET['hasta'] ?? $weekStart->modify('+6 days')->format('Y-m-d');
 $search = $_GET['cliente'] ?? '';
+$clientCode = $_GET['cliente_codigo'] ?? '';
 $validDate = static function (mixed $value): bool {
     if (!is_string($value) || preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $value, $parts) !== 1) {
         return false;
@@ -19,6 +20,7 @@ $validDate = static function (mixed $value): bool {
 };
 if (!$validDate($from) || !$validDate($to) || $from > $to
     || !is_string($search) || mb_strlen($search) > 100
+    || !is_string($clientCode) || mb_strlen($clientCode) > 100
 ) {
     http_response_code(400);
     exit('Selecciona un período y un cliente válidos.');
@@ -26,7 +28,8 @@ if (!$validDate($from) || !$validDate($to) || $from > $to
 $search = trim($search);
 
 try {
-    $documents = documentosPagadosCobranzas($db, $from, $to, $search);
+    $clientOptions = clientesHistoricosCobranzas($db);
+    $documents = documentosPagadosCobranzas($db, $from, $to, $search, $clientCode);
 } catch (PDOException $exception) {
     error_log('Smart Business reporte de pagos: ' . $exception->getMessage());
     http_response_code(503);
@@ -59,6 +62,13 @@ portalStart('Reporte de pagos');
         <label>Desde <input type="date" name="desde" min="1000-01-01" max="9999-12-31" value="<?= e($from) ?>" required></label>
         <label>Hasta <input type="date" name="hasta" min="1000-01-01" max="9999-12-31" value="<?= e($to) ?>" required></label>
         <label>Cliente o RUC / código <input type="search" name="cliente" maxlength="100" value="<?= e($search) ?>"></label>
+        <label>Seleccionar cliente
+            <select name="cliente_codigo">
+                <option value="">Todos los clientes</option>
+                <?php if ($clientCode !== '' && !in_array($clientCode, array_column($clientOptions, 'cliente_codigo'), true)): ?><option value="<?= e($clientCode) ?>" selected><?= e($clientCode) ?> (sin datos)</option><?php endif; ?>
+                <?php foreach ($clientOptions as $option): ?><option value="<?= e($option['cliente_codigo']) ?>"<?= $clientCode === $option['cliente_codigo'] ? ' selected' : '' ?>><?= e($option['cliente_nombre'] . ' (' . $option['cliente_codigo'] . ')') ?></option><?php endforeach; ?>
+            </select>
+        </label>
         <button type="submit">Consultar</button>
     </form>
     <section class="statement-client" aria-label="Datos del reporte">
@@ -66,6 +76,7 @@ portalStart('Reporte de pagos');
             <h2>Fecha de ingreso en banco</h2>
             <p>Del <?= e($formatDate($from)) ?> al <?= e($formatDate($to)) ?></p>
             <p><strong>Cliente o código:</strong> <?= $search === '' ? 'Todos' : e($search) ?></p>
+            <p><strong>Cliente seleccionado:</strong> <?= $clientCode === '' ? 'Todos' : e($clientCode) ?></p>
         </div>
         <div>
             <h2>Resultados</h2>
