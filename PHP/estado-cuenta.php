@@ -86,16 +86,11 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
         </div>
     </header>
 
-    <section class="statement-client" aria-label="Datos del cliente y del reporte">
+    <section class="statement-client" aria-label="Datos del cliente">
         <div>
             <h2><?= e($summary['cliente_nombre']) ?></h2>
             <p><strong>Código / RUC:</strong> <?= e($clientCode) ?></p>
             <p><strong>Documentos:</strong> <?= (int) $summary['documentos'] ?></p>
-        </div>
-        <div>
-            <h2>Datos del reporte</h2>
-            <p><strong>Período:</strong> <?= e($load['desde']) ?> al <?= e($load['hasta']) ?></p>
-            <p><strong>Cargado:</strong> <?= e($load['creado_en']) ?></p>
         </div>
     </section>
 
