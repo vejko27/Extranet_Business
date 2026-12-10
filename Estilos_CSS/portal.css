@@ -387,6 +387,8 @@ th { color: #536a73; }
 .statement-table th, .statement-table td { padding: 8px 7px; vertical-align: top; }
 .statement-table td { font-size: 11px; overflow-wrap: anywhere; }
 .statement-table td small { color: #63747b; }
+.statement-table tfoot th, .statement-table tfoot td { border-top: 2px solid #006d88; background: #eaf3f5; font-weight: 800; }
+.statement-table tfoot td { text-align: right; }
 .statement-overdue-row td { background: #fff3f2; font-weight: 700; }
 .statement-amounts { min-width: 130px; white-space: nowrap; }
 .statement-amounts span, .statement-amounts strong { display: block; }

@@ -37,8 +37,19 @@ try {
 }
 
 $clients = [];
+$reportTotals = ['pen_centimos' => 0, 'usd_centimos' => 0];
 foreach ($documents as $document) {
-    $clients[$document['cliente_codigo']][] = $document;
+    $code = $document['cliente_codigo'];
+    if (!isset($clients[$code])) {
+        $clients[$code] = ['documentos' => [], 'pen_centimos' => 0, 'usd_centimos' => 0];
+    }
+    $penCentimos = (int) round((float) $document['abono_pen'] * 100);
+    $usdCentimos = (int) round((float) $document['abono_usd'] * 100);
+    $clients[$code]['documentos'][] = $document;
+    $clients[$code]['pen_centimos'] += $penCentimos;
+    $clients[$code]['usd_centimos'] += $usdCentimos;
+    $reportTotals['pen_centimos'] += $penCentimos;
+    $reportTotals['usd_centimos'] += $usdCentimos;
 }
 $formatDate = static function (string $value): string {
     return (new DateTimeImmutable($value))->format('d/m/Y');
@@ -84,11 +95,20 @@ portalStart('Reporte de pagos');
             <p>Solo documentos actualmente marcados «Pagado» con fecha de banco en el período.</p>
         </div>
     </section>
-    <p class="statement-note">Los importes son cargos, abonos y saldos de la última carga en la que apareció cada documento; no son importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
+    <p class="statement-note">Los totales suman los abonos (A) de la última carga en la que apareció cada documento, por separado en soles y dólares; no representan importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
+    <section class="statement-balances" aria-label="Totales de abonos reportados">
+        <article class="statement-balance">
+            <h2>Total general de abonos reportados</h2>
+            <dl>
+                <div><dt>Soles</dt><dd><?= e(dineroCobranzas($reportTotals['pen_centimos'] / 100, 'PEN')) ?></dd></div>
+                <div><dt>Dólares</dt><dd><?= e(dineroCobranzas($reportTotals['usd_centimos'] / 100, 'USD')) ?></dd></div>
+            </dl>
+        </article>
+    </section>
     <?php if (!$clients): ?>
         <p>No hay pagos registrados con estos filtros.</p>
     <?php endif; ?>
-    <?php foreach ($clients as $clientDocuments): $client = $clientDocuments[0]; ?>
+    <?php foreach ($clients as $clientTotals): $clientDocuments = $clientTotals['documentos']; $client = $clientDocuments[0]; ?>
     <section class="statement-movements">
         <h2><?= e($client['cliente_nombre']) ?> (<?= e($client['cliente_codigo']) ?>)</h2>
         <div class="table-wrap">
@@ -106,6 +126,11 @@ portalStart('Reporte de pagos');
                 </tr>
                 <?php endforeach; ?>
                 </tbody>
+                <tfoot><tr>
+                    <th colspan="4" scope="row">Total de abonos reportados</th>
+                    <td class="statement-amounts"><strong><?= e(dineroCobranzas($clientTotals['pen_centimos'] / 100, 'PEN')) ?></strong></td>
+                    <td class="statement-amounts"><strong><?= e(dineroCobranzas($clientTotals['usd_centimos'] / 100, 'USD')) ?></strong></td>
+                </tr></tfoot>
             </table>
         </div>
     </section>
