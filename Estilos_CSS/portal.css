@@ -106,11 +106,13 @@ th { color: #536a73; }
 .users-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .users-fields label { min-width: 0; flex: 0 1 170px; }
 .users-fields input:not([type=checkbox]):not([type=hidden]), .users-fields select { height: 42px; margin: 0; padding: 0 12px; border-color: #cbd5e1; font-size: 13px; }
-.users-password-field { position: relative; min-width: 0; flex: 0 1 170px; }
-.users-fields .users-password-field input { padding-right: 44px; }
+.users-password-field { display: flex; min-width: 0; flex: 0 1 270px; align-items: flex-start; gap: 6px; }
+.users-password-control { position: relative; min-width: 0; flex: 1 1 auto; }
+.users-fields .users-password-control input { padding-right: 44px; }
 .users-fields .users-password-toggle { position: absolute; top: 2px; right: 2px; display: grid; width: 38px; height: 38px; min-height: 0; padding: 8px; place-items: center; border-radius: 4px; color: #536a73; background: transparent; }
 .users-fields .users-password-toggle:hover { color: #203d48; background: #f1f5f6; }
 .users-password-toggle svg { display: block; width: 20px; height: 20px; }
+.users-fields .users-password-generate { min-height: 42px; padding: 0 12px; white-space: nowrap; }
 .users-fields select[name="area"] { margin-top: 8px; }
 .users-fields button { min-height: 42px; }
 .users-card .muted { margin: 12px 0 0; }

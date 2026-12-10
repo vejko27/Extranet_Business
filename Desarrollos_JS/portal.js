@@ -24,6 +24,49 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     });
 });
 
+document.querySelectorAll("[data-password-generate]").forEach((button) => {
+    const password = document.getElementById(button.dataset.passwordGenerate);
+    const status = document.getElementById("password-generator-status");
+    if (!password || !status) return;
+
+    button.addEventListener("click", () => {
+        try {
+            const characterGroups = [
+                "abcdefghijklmnopqrstuvwxyz",
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "0123456789",
+                "!@#$%^&*()-_=+[]{};:,.?",
+            ];
+            const allCharacters = characterGroups.join("");
+            const randomIndex = (max) => {
+                const limit = Math.floor(256 / max) * max;
+                const byte = new Uint8Array(1);
+                do {
+                    window.crypto.getRandomValues(byte);
+                } while (byte[0] >= limit);
+                return byte[0] % max;
+            };
+            const generated = characterGroups.map((group) => group[randomIndex(group.length)]);
+            while (generated.length < 16) {
+                generated.push(allCharacters[randomIndex(allCharacters.length)]);
+            }
+            for (let index = generated.length - 1; index > 0; index -= 1) {
+                const swapIndex = randomIndex(index + 1);
+                [generated[index], generated[swapIndex]] = [generated[swapIndex], generated[index]];
+            }
+
+            password.value = generated.join("");
+            password.dispatchEvent(new Event("input", { bubbles: true }));
+            status.textContent = "Contraseña segura de 16 caracteres generada.";
+            status.hidden = false;
+        } catch (error) {
+            console.error("No se pudo generar una contraseña segura.", error);
+            status.textContent = "No se pudo generar la contraseña. Inténtalo de nuevo.";
+            status.hidden = false;
+        }
+    });
+});
+
 if (portalShell && sidebarToggle) {
     let collapsed = false;
     try {
