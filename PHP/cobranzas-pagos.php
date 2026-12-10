@@ -96,7 +96,7 @@ portalStart('Reporte de pagos');
         </div>
     </section>
     <p class="statement-note">Los totales suman los saldos (S) de la última carga en la que apareció cada documento, por separado en soles y dólares; no representan importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
-    <section class="statement-balances" aria-label="Totales de saldos reportados">
+    <section class="statement-balances statement-no-print" aria-label="Totales de saldos reportados">
         <article class="statement-balance">
             <h2>Total general de saldos reportados</h2>
             <dl>
@@ -112,7 +112,7 @@ portalStart('Reporte de pagos');
     <section class="statement-movements">
         <h2><?= e($client['cliente_nombre']) ?> (<?= e($client['cliente_codigo']) ?>)</h2>
         <div class="table-wrap">
-            <table class="statement-table">
+            <table class="statement-table statement-payments-table">
                 <thead><tr><th>Ingreso en banco</th><th>Documento / orden</th><th>Emisión</th><th>Última carga</th><th>Soles<br><small>Cargo / abono / saldo</small></th><th>Dólares<br><small>Cargo / abono / saldo</small></th></tr></thead>
                 <tbody>
                 <?php foreach ($clientDocuments as $document): ?>
@@ -135,5 +135,16 @@ portalStart('Reporte de pagos');
         </div>
     </section>
     <?php endforeach; ?>
+    <?php if (count($clients) !== 1): ?>
+    <section class="statement-balances statement-print-only" aria-label="Totales de saldos reportados">
+        <article class="statement-balance">
+            <h2>Total general de saldos reportados</h2>
+            <dl>
+                <div><dt>Soles</dt><dd><?= e(dineroCobranzas($reportTotals['pen_centimos'] / 100, 'PEN')) ?></dd></div>
+                <div><dt>Dólares</dt><dd><?= e(dineroCobranzas($reportTotals['usd_centimos'] / 100, 'USD')) ?></dd></div>
+            </dl>
+        </article>
+    </section>
+    <?php endif; ?>
 </section>
 <?php portalEnd(); ?>

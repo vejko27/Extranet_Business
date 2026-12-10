@@ -388,7 +388,9 @@ th { color: #536a73; }
 .statement-table td { font-size: 11px; overflow-wrap: anywhere; }
 .statement-table td small { color: #63747b; }
 .statement-table tfoot th, .statement-table tfoot td { border-top: 2px solid #006d88; background: #eaf3f5; font-weight: 800; }
+.statement-table tfoot th { color: #203d48; }
 .statement-table tfoot td { text-align: right; }
+.statement-print-only { display: none; }
 .statement-overdue-row td { background: #fff3f2; font-weight: 700; }
 .statement-amounts { min-width: 130px; white-space: nowrap; }
 .statement-amounts span, .statement-amounts strong { display: block; }
@@ -471,9 +473,11 @@ th { color: #536a73; }
     .statement-client, .statement-balance { break-inside: avoid; box-shadow: none; }
     .statement-table { min-width: 0; }
     .statement-table thead { display: table-header-group; }
+    .statement-payments-table tfoot { display: table-row-group; }
     .statement-table tr { break-inside: avoid; }
     .statement-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .statement-page .table-wrap { overflow: visible; }
+    .statement-print-only { display: grid; }
     .personal-card { break-inside: avoid; box-shadow: none; }
     .personal-grid input:disabled, .personal-grid select:disabled, .personal-grid textarea:disabled { color: #000; opacity: 1; }
 }
