@@ -168,9 +168,14 @@ portalStart('Usuarios y roles');
             <label><span class="sr-only">Nombre</span><input name="nombre" placeholder="Nombre y apellido" maxlength="100" required value="<?= e($editing['nombre'] ?? '') ?>"></label>
             <label><span class="sr-only">Usuario</span><input name="usuario" placeholder="Usuario" maxlength="100" required value="<?= e($editing['usuario'] ?? '') ?>"></label>
             <label><span class="sr-only">Correo (opcional)</span><input type="email" name="email" placeholder="Correo (opcional)" maxlength="254" value="<?= e($editing['email'] ?? '') ?>"></label>
-            <label><span class="sr-only">Contraseña<?= $editing ? ' (dejar vacía para conservar)' : '' ?></span>
-                <input type="password" name="password" placeholder="<?= $editing ? 'Nueva contraseña (opcional)' : 'Contraseña' ?>" autocomplete="new-password" aria-describedby="password-hint" <?= $editing ? '' : 'required' ?>>
-            </label>
+            <div class="users-password-field">
+                <label class="sr-only" for="user-password">Contraseña<?= $editing ? ' (dejar vacía para conservar)' : '' ?></label>
+                <input id="user-password" type="password" name="password" placeholder="<?= $editing ? 'Nueva contraseña (opcional)' : 'Contraseña' ?>" autocomplete="new-password" aria-describedby="password-hint" <?= $editing ? '' : 'required' ?>>
+                <button class="users-password-toggle" type="button" data-password-toggle="user-password" aria-label="Mostrar contraseña" aria-controls="user-password" aria-pressed="false" title="Mostrar contraseña">
+                    <svg data-password-eye aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <svg data-password-eye-hidden hidden aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a14.8 14.8 0 0 1-3.1 3.9"></path><path d="M6.2 6.2A15.4 15.4 0 0 0 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.1-.8"></path></svg>
+                </button>
+            </div>
             <label><span class="sr-only">Rol</span>
                 <select name="rol_id" required>
                     <?php foreach ($allowedRoles as $role): ?>

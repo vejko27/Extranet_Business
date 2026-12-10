@@ -7,6 +7,23 @@ document.querySelectorAll(".statement-print").forEach((button) => {
     button.addEventListener("click", () => window.print());
 });
 
+document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    const password = document.getElementById(button.dataset.passwordToggle);
+    if (!password) return;
+
+    const visibleEye = button.querySelector("[data-password-eye]");
+    const hiddenEye = button.querySelector("[data-password-eye-hidden]");
+    button.addEventListener("click", () => {
+        const isVisible = password.type === "password";
+        password.type = isVisible ? "text" : "password";
+        button.setAttribute("aria-pressed", String(isVisible));
+        button.setAttribute("aria-label", isVisible ? "Ocultar contraseña" : "Mostrar contraseña");
+        button.title = isVisible ? "Ocultar contraseña" : "Mostrar contraseña";
+        if (visibleEye) visibleEye.hidden = isVisible;
+        if (hiddenEye) hiddenEye.hidden = !isVisible;
+    });
+});
+
 if (portalShell && sidebarToggle) {
     let collapsed = false;
     try {
