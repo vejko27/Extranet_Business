@@ -43,8 +43,8 @@ foreach ($documents as $document) {
     if (!isset($clients[$code])) {
         $clients[$code] = ['documentos' => [], 'pen_centimos' => 0, 'usd_centimos' => 0];
     }
-    $penCentimos = (int) round((float) $document['abono_pen'] * 100);
-    $usdCentimos = (int) round((float) $document['abono_usd'] * 100);
+    $penCentimos = (int) round((float) $document['saldo_pen'] * 100);
+    $usdCentimos = (int) round((float) $document['saldo_usd'] * 100);
     $clients[$code]['documentos'][] = $document;
     $clients[$code]['pen_centimos'] += $penCentimos;
     $clients[$code]['usd_centimos'] += $usdCentimos;
@@ -95,10 +95,10 @@ portalStart('Reporte de pagos');
             <p>Solo documentos actualmente marcados «Pagado» con fecha de banco en el período.</p>
         </div>
     </section>
-    <p class="statement-note">Los totales suman los abonos (A) de la última carga en la que apareció cada documento, por separado en soles y dólares; no representan importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
-    <section class="statement-balances" aria-label="Totales de abonos reportados">
+    <p class="statement-note">Los totales suman los saldos (S) de la última carga en la que apareció cada documento, por separado en soles y dólares; no representan importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
+    <section class="statement-balances" aria-label="Totales de saldos reportados">
         <article class="statement-balance">
-            <h2>Total general de abonos reportados</h2>
+            <h2>Total general de saldos reportados</h2>
             <dl>
                 <div><dt>Soles</dt><dd><?= e(dineroCobranzas($reportTotals['pen_centimos'] / 100, 'PEN')) ?></dd></div>
                 <div><dt>Dólares</dt><dd><?= e(dineroCobranzas($reportTotals['usd_centimos'] / 100, 'USD')) ?></dd></div>
@@ -127,7 +127,7 @@ portalStart('Reporte de pagos');
                 <?php endforeach; ?>
                 </tbody>
                 <tfoot><tr>
-                    <th colspan="4" scope="row">Total de abonos reportados</th>
+                    <th colspan="4" scope="row">Total de saldos reportados</th>
                     <td class="statement-amounts"><strong><?= e(dineroCobranzas($clientTotals['pen_centimos'] / 100, 'PEN')) ?></strong></td>
                     <td class="statement-amounts"><strong><?= e(dineroCobranzas($clientTotals['usd_centimos'] / 100, 'USD')) ?></strong></td>
                 </tr></tfoot>
