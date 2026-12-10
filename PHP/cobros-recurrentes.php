@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             cambiarEstadoPagoCobranzas($db, (int) $importId, $clientCode, $document, $paymentState, (int) $_SESSION['id_usuario']);
             $queryString = http_build_query($_GET);
-            header('Location: cobros-recurrentes.php' . ($queryString !== '' ? '?' . $queryString : '') . '#detalle-documentos', true, 303);
+            header('Location: cobros-recurrentes.php' . ($queryString !== '' ? '?' . $queryString : '') . '#pago-guardado', true, 303);
             exit;
         } catch (InvalidArgumentException $exception) {
             $error = $exception->getMessage();
@@ -305,6 +305,7 @@ if ($returnQuery !== null) {
     <?php endforeach; ?>
 </section>
 <section id="detalle-documentos" class="card recurring-list">
+    <span id="pago-guardado"></span>
     <h2>Documentos (<?= $count ?>)</h2>
     <?php if ($detail !== ''): ?>
     <p>Detalle: <?= e($detailLabels[$detail]) ?> · <?= $detailCurrency === 'PEN' ? 'Soles' : 'Dólares' ?>. <a href="?<?= e(http_build_query($baseQuery)) ?>#detalle-documentos">Ver todos los documentos</a></p>

@@ -207,8 +207,48 @@ if (portalShell && sidebarToggle) {
         });
     });
 
+    const recurringTableScroll = document.querySelector("#detalle-documentos .table-wrap");
+    const paymentScrollKey = "smartBusinessPaymentScroll";
+    if (recurringTableScroll) {
+        try {
+            const saved = sessionStorage.getItem(paymentScrollKey);
+            sessionStorage.removeItem(paymentScrollKey);
+            if (saved && window.location.hash === "#pago-guardado") {
+                const position = JSON.parse(saved);
+                if (position.path === window.location.pathname) {
+                    window.addEventListener("load", () => {
+                        requestAnimationFrame(() => {
+                            window.scrollTo(position.pageX, position.pageY);
+                            recurringTableScroll.scrollLeft = position.tableX;
+                            recurringTableScroll.scrollTop = position.tableY;
+                        });
+                    });
+                }
+            }
+        } catch (error) {
+            console.warn("No se pudo recuperar la posición de la tabla de pagos.", error);
+        }
+        if (window.location.hash === "#pago-guardado") {
+            history.replaceState(history.state, "", window.location.pathname + window.location.search + "#detalle-documentos");
+        }
+    }
+
     document.querySelectorAll(".recurring-payment-select").forEach((select) => {
         select.addEventListener("change", () => {
+            if (recurringTableScroll) {
+                try {
+                    sessionStorage.setItem(paymentScrollKey, JSON.stringify({
+                        path: window.location.pathname,
+                        pageX: window.scrollX,
+                        pageY: window.scrollY,
+                        tableX: recurringTableScroll.scrollLeft,
+                        tableY: recurringTableScroll.scrollTop,
+                    }));
+                } catch (error) {
+                    console.warn("No se pudo guardar la posición de la tabla de pagos.", error);
+                }
+            }
+            select.form.action = window.location.pathname + window.location.search + "#";
             select.form.submit();
             select.disabled = true;
         });
