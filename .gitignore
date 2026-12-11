@@ -2,6 +2,9 @@
 *.sql
 /vendor/
 /PHP/tests/
+!/PHP/tests/
+/PHP/tests/*
+!/PHP/tests/clientes-duplicados.php
 !/SQL/
 /SQL/*
 !/SQL/2026-12-10_15-29_facturacion.sql

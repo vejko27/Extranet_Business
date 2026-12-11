@@ -12,6 +12,27 @@ $pendingReasons = [
     'Falta contacto' => 'Falta contacto',
 ];
 
+function clientDuplicate(PDO $db, array $values, ?array $editing): ?array
+{
+    $checkName = !$editing || $values['razon_social'] !== $editing['razon_social'];
+    $checkRuc = $values['ruc'] !== '' && (!$editing || $values['ruc'] !== $editing['ruc']);
+    $statement = $db->prepare(
+        'SELECT archivado FROM clientes
+         WHERE id <> :id AND ((:check_name = 1 AND TRIM(razon_social) = :razon_social)
+             OR (:check_ruc = 1 AND TRIM(ruc) = :ruc))
+         ORDER BY archivado, id LIMIT 1'
+    );
+    $statement->execute([
+        'id' => $editing ? (int) $editing['id'] : 0,
+        'check_name' => (int) $checkName,
+        'razon_social' => $values['razon_social'],
+        'check_ruc' => (int) $checkRuc,
+        'ruc' => $values['ruc'],
+    ]);
+    $duplicate = $statement->fetch();
+    return $duplicate === false ? null : $duplicate;
+}
+
 function clientBadge(string $value, array $options): void
 {
     if ($value === '') {
