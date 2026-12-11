@@ -6,7 +6,9 @@ require __DIR__ . '/layout.php';
 require __DIR__ . '/cobranzas-datos.php';
 exigirPermiso('Cobranzas', 'ver');
 
-$today = new DateTimeImmutable('today');
+$peruTimezone = new DateTimeZone('America/Lima');
+$today = new DateTimeImmutable('today', $peruTimezone);
+$generatedAt = new DateTimeImmutable('now', $peruTimezone);
 $weekStart = $today->modify('monday this week');
 $from = $_GET['desde'] ?? $weekStart->format('Y-m-d');
 $to = $_GET['hasta'] ?? $weekStart->modify('+6 days')->format('Y-m-d');
@@ -66,7 +68,7 @@ portalStart('Reporte de pagos');
         <div class="statement-title">
             <p class="statement-eyebrow">Cobranzas</p>
             <h1>Reporte de pagos</h1>
-            <p>Generado el <?= e(date('d/m/Y H:i')) ?></p>
+            <p>Generado el <?= e($generatedAt->format('d/m/Y H:i')) ?></p>
         </div>
     </header>
     <form method="get" class="card recurring-filters recurring-search statement-no-print">
