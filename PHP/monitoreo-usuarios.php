@@ -47,13 +47,6 @@ try {
     exit('No fue posible consultar las sesiones. Contacta al administrador.');
 }
 
-function formatSessionDate(string $utc): string
-{
-    return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
-        ->setTimezone(new DateTimeZone(date_default_timezone_get()))
-        ->format('d/m/Y H:i:s');
-}
-
 portalStart('Monitoreo de Usuarios');
 ?>
 <?php if ($notice !== ''): ?><p class="notice" role="status"><?= e($notice) ?></p><?php endif; ?>
@@ -61,6 +54,7 @@ portalStart('Monitoreo de Usuarios');
 <section class="card clients-card">
     <h1>Monitoreo de Usuarios</h1>
     <p>Sesiones con actividad en las últimas dos horas. Una sesión puede seguir apareciendo después de cerrar el navegador, hasta que caduque.</p>
+    <p>Las sesiones que ya estaban abiertas cuando se instaló el monitoreo aparecen después de que sus usuarios vuelvan a navegar o inicien sesión. Usa «Actualizar lista» para ver los cambios. Las horas corresponden a Perú.</p>
     <p>La IP corresponde a la dirección recibida al iniciar sesión, o en la primera actividad después de instalar el monitoreo. Puede ser la de un proxy y no identifica por sí sola a un intruso.</p>
     <p>Al cerrar otra sesión se impedirá su próxima solicitud; una operación ya iniciada podría terminar. Si sospechas que una contraseña fue comprometida, cámbiala.</p>
     <p><a class="button button-secondary" href="monitoreo-usuarios.php">Actualizar lista</a></p>

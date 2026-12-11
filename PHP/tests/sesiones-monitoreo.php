@@ -37,6 +37,9 @@ function assertSession(bool $condition, string $message): void
     }
 }
 
+assertSession(formatSessionDate('2026-12-11 16:04:24.000000') === '11/12/2026 11:04:24', 'La hora no corresponde a Perú.');
+assertSession(formatSessionDate('2026-01-01 02:30:00.000000') === '31/12/2025 21:30:00', 'No se convirtió correctamente el cambio de día.');
+
 $first = registrarSesionMonitoreada($db, 1, 1, '192.0.2.1');
 $second = registrarSesionMonitoreada($db, 1, 1, '2001:db8::1');
 $inactive = registrarSesionMonitoreada($db, 2, 1, '192.0.2.2');

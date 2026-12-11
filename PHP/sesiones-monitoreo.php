@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+function formatSessionDate(string $utc): string
+{
+    return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone('America/Lima'))
+        ->format('d/m/Y H:i:s');
+}
+
 function limpiarSesionesExpiradas(PDO $db): void
 {
     $db->exec('DELETE FROM sesiones_usuarios WHERE ultima_actividad < UTC_TIMESTAMP(6) - INTERVAL 2 HOUR');
