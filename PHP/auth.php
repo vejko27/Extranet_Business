@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/sesiones-monitoreo.php';
 
 if (!isset($_SESSION['id_usuario'], $_SESSION['ultima_actividad'])
     || time() - (int) $_SESSION['ultima_actividad'] > 7200
@@ -23,6 +24,25 @@ try {
     if (!$currentUser || $currentUser['estado'] !== 'activo'
         || !isset($_SESSION['version_sesion'])
         || (int) $currentUser['version_sesion'] !== (int) $_SESSION['version_sesion']
+    ) {
+        $_SESSION = [];
+        header('Location: ../index.php', true, 303);
+        exit;
+    }
+    if (!array_key_exists('monitoreo_id', $_SESSION) && !array_key_exists('monitoreo_token', $_SESSION)) {
+        limpiarSesionesExpiradas($db);
+        $trackedSession = registrarSesionMonitoreada(
+            $db, (int) $_SESSION['id_usuario'], (int) $_SESSION['version_sesion'],
+            is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : null
+        );
+        $_SESSION['monitoreo_id'] = $trackedSession['id'];
+        $_SESSION['monitoreo_token'] = $trackedSession['token'];
+    } elseif (!is_int($_SESSION['monitoreo_id'] ?? null)
+        || !is_string($_SESSION['monitoreo_token'] ?? null)
+        || !actualizarSesionMonitoreada(
+            $db, $_SESSION['monitoreo_id'], (int) $_SESSION['id_usuario'],
+            (int) $_SESSION['version_sesion'], $_SESSION['monitoreo_token']
+        )
     ) {
         $_SESSION = [];
         header('Location: ../index.php', true, 303);

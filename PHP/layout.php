@@ -186,6 +186,16 @@ function portalStart(string $title): void
             <?php endif; ?>
             <?php if ($isAdmin): ?>
                 <?php sidebarLink('permisos.php', 'Roles y permisos', 'P', $page === 'permisos.php'); ?>
+                <details class="sidebar-group"<?= $page === 'monitoreo-usuarios.php' ? ' open' : '' ?>>
+                    <summary class="sidebar-link sidebar-group-heading" aria-label="Sistemas">
+                        <span class="sidebar-icon" aria-hidden="true">S</span>
+                        <span class="sidebar-label">Sistemas</span>
+                        <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="sidebar-submenu">
+                        <?php sidebarLink('monitoreo-usuarios.php', 'Monitoreo de Usuarios', 'M', $page === 'monitoreo-usuarios.php'); ?>
+                    </div>
+                </details>
             <?php endif; ?>
         </nav>
         <form class="sidebar-logout" id="sidebar-logout" action="logout.php" method="post">

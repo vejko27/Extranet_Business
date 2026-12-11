@@ -11,6 +11,7 @@ require __DIR__ . '/clientes-schema.php';
 require __DIR__ . '/manuales-schema.php';
 require __DIR__ . '/personal-schema.php';
 require __DIR__ . '/cobranzas-schema.php';
+require __DIR__ . '/sesiones-schema.php';
 
 $password = fgets(STDIN);
 if ($password === false) {
@@ -51,6 +52,7 @@ try {
             nombre VARCHAR(100) NOT NULL UNIQUE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    instalarEsquemaSesiones($db);
     $db->exec(
         "CREATE TABLE IF NOT EXISTS permisos (
             rol_id INT UNSIGNED NOT NULL,
