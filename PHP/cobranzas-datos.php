@@ -32,7 +32,7 @@ function etiquetasResumenCobranzas(): array
     return [
         'cargos' => 'Cargos originales (sin descontar abonos)',
         'abonos' => 'Abonos totales',
-        'saldo_neto' => 'Saldo total (como en el Excel)',
+        'saldo_neto' => 'Saldo total (menos pagos marcados)',
         'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
         'por_vencer' => 'Deudas por vencer (incluye hoy)',
         'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
@@ -390,22 +390,30 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
     $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
     [$where, $params] = filtrosDocumentosCobranzas($loadId, $currency, $start, $end, $search, $state, '', $clientCode, $month);
+    $isPaid = "estado_pago = 'Pagado'";
+    $isUnpaid = "(estado_pago IS NULL OR estado_pago <> 'Pagado')";
     $sql = "SELECT COUNT(*) AS documentos,
-        COALESCE(SUM($charge), 0) AS cargos,
+        COALESCE(SUM($charge), 0) - COALESCE(SUM(CASE WHEN $balance > 0 AND $isPaid THEN $balance ELSE 0 END), 0) AS cargos,
         COALESCE(SUM($credit), 0) AS abonos,
-        COALESCE(SUM($balance), 0) AS saldo_neto,
-        COALESCE(SUM(CASE WHEN $balance > 0 THEN $balance ELSE 0 END), 0) AS deuda,
+        COALESCE(SUM($balance), 0) - COALESCE(SUM(CASE WHEN $balance > 0 AND $isPaid THEN $balance ELSE 0 END), 0) AS saldo_neto,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid THEN $balance ELSE 0 END), 0) AS deuda,
         COALESCE(SUM(CASE WHEN $balance < 0 THEN -$balance ELSE 0 END), 0) AS favor,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento IS NULL THEN $balance ELSE 0 END), 0) AS sin_vencimiento,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento < CURDATE() THEN $balance ELSE 0 END), 0) AS vencido,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento >= CURDATE() THEN $balance ELSE 0 END), 0) AS por_vencer,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 1 AND 30 THEN $balance ELSE 0 END), 0) AS atraso_1_30,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 91 AND 180 THEN $balance ELSE 0 END), 0) AS atraso_91_180,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) > 180 THEN $balance ELSE 0 END), 0) AS atraso_mas_180,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
-        FROM cobranzas_documentos WHERE $where";
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento IS NULL THEN $balance ELSE 0 END), 0) AS sin_vencimiento,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento < CURDATE() THEN $balance ELSE 0 END), 0) AS vencido,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento >= CURDATE() THEN $balance ELSE 0 END), 0) AS por_vencer,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 1 AND 30 THEN $balance ELSE 0 END), 0) AS atraso_1_30,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 91 AND 180 THEN $balance ELSE 0 END), 0) AS atraso_91_180,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) > 180 THEN $balance ELSE 0 END), 0) AS atraso_mas_180,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
+        FROM (
+            SELECT d.*, ep.estado_pago
+            FROM cobranzas_documentos d
+            LEFT JOIN cobranzas_estados_pago ep
+                ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
+        ) cobranzas_documentos
+        WHERE $where";
     $statement = $db->prepare($sql);
     $statement->execute($params);
     return $statement->fetch();
@@ -428,6 +436,9 @@ function clientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, ?stri
         SUM(CASE WHEN vencimiento_documento IS NULL THEN $balance ELSE 0 END) AS sin_vencimiento
         FROM cobranzas_documentos
         WHERE importacion_id = ? $periodCondition AND $balance > 0 $clientCondition
+            AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
+                WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
+                    AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = 'Pagado')
         GROUP BY cliente_codigo, cliente_nombre
         ORDER BY vencido DESC, deuda DESC, cliente_nombre, cliente_codigo");
     $params = [$loadId];
@@ -469,6 +480,9 @@ function documentosClientesConDeudaCobranzas(PDO $db, int $loadId, string $curre
         JOIN (' . implode(' UNION ALL ', $selections) . ") seleccion
         ON d.cliente_codigo = seleccion.codigo AND d.cliente_nombre = seleccion.nombre
         WHERE d.importacion_id = ? $periodCondition AND d.$balance > 0
+            AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
+                WHERE ep.cliente_codigo = d.cliente_codigo
+                    AND ep.documento = d.documento AND ep.estado_pago = 'Pagado')
         ORDER BY seleccion.indice, d.documento");
     $params[] = $loadId;
     if ($start !== null) {

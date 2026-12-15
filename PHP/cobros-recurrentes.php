@@ -282,7 +282,7 @@ portalStart('Clientes por Cobrar');
 </form>
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
 <p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.<?php if ($allCurrencies): ?> Los importes en soles y dólares se resumen por separado.<?php endif; ?></p>
-<p class="collections-notice"><strong>Cómo leer el resumen:</strong> los cargos originales y los abonos totales suman sus respectivas columnas del reporte. El saldo total suma los saldos del reporte, incluidos los saldos a favor. Las tarjetas de vencimiento desglosan los saldos positivos y no se suman nuevamente al saldo total.</p>
+<p class="collections-notice"><strong>Cómo leer el resumen:</strong> los cargos originales y el saldo total restan el saldo positivo de los documentos marcados como pagados. Los cargos no descuentan los abonos del reporte; los abonos totales se mantienen como aparecen en el Excel. Las tarjetas de vencimiento excluyen los documentos marcados como pagados.</p>
 <?php
 $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'anio' => $year, 'buscar' => $search, 'estado' => $state];
 if ($returnQuery !== null) {
@@ -298,7 +298,7 @@ if ($returnQuery !== null) {
         <?php if ($allCurrencies): ?><h3><?= $summaryCurrency === 'PEN' ? 'Soles' : 'Dólares' ?></h3><?php endif; ?>
         <div class="collections-stats">
             <?php foreach ($detailLabels as $key => $label): ?>
-                <a class="collections-stat collections-stat-link<?= $detail === $key && $detailCurrency === $summaryCurrency ? ' is-selected' : '' ?>" href="?<?= e(http_build_query($baseQuery + ['detalle' => $key, 'detalle_moneda' => $summaryCurrency])) ?>#detalle-documentos"<?= $detail === $key && $detailCurrency === $summaryCurrency ? ' aria-current="true"' : '' ?>><div><strong><?= e(dineroCobranzas($summary[$key], $summaryCurrency)) ?></strong><span><?= e($label) ?></span></div></a>
+                <a class="collections-stat collections-stat-link<?= in_array($key, ['cargos', 'saldo_neto'], true) ? ' collections-stat-payment-highlight' : '' ?><?= $detail === $key && $detailCurrency === $summaryCurrency ? ' is-selected' : '' ?>" href="?<?= e(http_build_query($baseQuery + ['detalle' => $key, 'detalle_moneda' => $summaryCurrency])) ?>#detalle-documentos"<?= $detail === $key && $detailCurrency === $summaryCurrency ? ' aria-current="true"' : '' ?>><div><strong><?= e(dineroCobranzas($summary[$key], $summaryCurrency)) ?></strong><span><?= e($label) ?></span></div></a>
             <?php endforeach; ?>
         </div>
     </div>

@@ -206,7 +206,7 @@ portalStart('Cobranzas');
 <?php if ($currency === 'TODOS'): ?><h2 class="collections-currency-heading"><?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?></h2><?php endif; ?>
 <section class="collections-stats" aria-label="Indicadores de cobranza">
     <?php foreach ($summaryLabels as $key => $label): ?>
-        <article class="collections-stat"><div><strong><?= e(dineroCobranzas($summary[$key], $dashboardCurrency)) ?></strong><span><?= e($label) ?></span></div></article>
+        <article class="collections-stat<?= in_array($key, ['cargos', 'saldo_neto'], true) ? ' collections-stat-payment-highlight' : '' ?>"><div><strong><?= e(dineroCobranzas($summary[$key], $dashboardCurrency)) ?></strong><span><?= e($label) ?></span></div></article>
     <?php endforeach; ?>
 </section>
 <?php
@@ -224,7 +224,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
 ?>
 <section class="collections-analysis" aria-labelledby="collections-analysis-title-<?= $currencyId ?>">
     <div class="collections-analysis-header">
-        <div><h2 id="collections-analysis-title-<?= $currencyId ?>">Análisis de la cartera</h2><p><?= e($periodLabel) ?> · <?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?> · Saldos positivos, sin descontar saldos a favor.</p></div>
+        <div><h2 id="collections-analysis-title-<?= $currencyId ?>">Análisis de la cartera</h2><p><?= e($periodLabel) ?> · <?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?> · Saldo pendiente de documentos no marcados como pagados; no descuenta saldos a favor.</p></div>
         <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency])) ?>">Ver documentos de toda la carga</a>
     </div>
     <div class="collections-analysis-stats">
@@ -292,7 +292,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
 ?>
 <section id="clientes-con-deuda-<?= $currencyId ?>" class="collections-panel collections-debt-list card">
     <h2>Clientes con deuda<?= $currency === 'TODOS' ? ($dashboardCurrency === 'PEN' ? ' en soles' : ' en dólares') : '' ?> (<?= $clientCount ?>)</h2>
-    <p>Importes positivos del período seleccionado, ordenados por deuda vencida. Los saldos a favor no se descuentan.</p>
+    <p>Importes positivos pendientes del período seleccionado, ordenados por deuda vencida. Los documentos marcados como pagados se excluyen y los saldos a favor no se descuentan.</p>
     <?php if ($visibleClients): ?>
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas. La búsqueda de documentos abarca toda la carga, no solo el período.</p>
     <?php if ($canAddObservations): ?>
