@@ -13,7 +13,7 @@ if (!isset($clients, $types, $answers, $statuses, $canCreate, $canEdit, $canArch
         <p class="muted"><?= e($emptyMessage) ?></p>
     <?php else: ?>
     <?php require __DIR__ . '/clientes-buscador.php'; ?>
-    <div class="table-wrap">
+    <div class="table-wrap clients-list-scroll" role="region" aria-label="Listado de clientes" tabindex="0">
         <table class="clients-table" id="clients-active-table">
             <thead><tr>
                 <th scope="col">N.º</th><th scope="col">Razón social</th><th scope="col">RUC</th>
