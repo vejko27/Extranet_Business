@@ -511,9 +511,10 @@ th { color: #536a73; }
 }
 .basc-fields label { line-height: 1.45; }
 .basc-scroll-hint { margin: 0 0 10px !important; }
-.basc-table-wrap { border: 1px solid #c8d6db; border-radius: 6px; }
+.basc-table-wrap { max-height: 70vh; overflow: auto; border: 1px solid #c8d6db; border-radius: 6px; }
 .basc-table { min-width: 1600px; table-layout: fixed; }
 .basc-table th, .basc-table td { border: 1px solid #c8d6db; padding: 10px 8px; text-align: center; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+.basc-table thead { position: sticky; top: 0; z-index: 1; }
 .basc-table thead th { color: #203d48; background: #edf5f7; font-size: 11px; line-height: 1.4; text-transform: uppercase; }
 .basc-table thead tr:first-child th { background: #006d88; color: #fff; font-size: 12px; }
 .basc-table tbody tr:nth-child(even) { background: #f8fbfc; }

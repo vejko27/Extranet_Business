@@ -242,7 +242,7 @@ portalStart('BASC - Comercial');
         <p class="muted">No hay clientes homologados activos.</p>
     <?php else: ?>
     <?php $canCreate = false; $bascClassificationFilter = true; require __DIR__ . '/clientes-buscador.php'; ?>
-    <p class="muted basc-scroll-hint">Desplázate horizontalmente para ver toda la matriz.</p>
+    <p class="muted basc-scroll-hint">Desplázate horizontal y verticalmente para ver toda la matriz.</p>
     <div class="table-wrap basc-table-wrap" tabindex="0" role="region" aria-label="Matriz de criticidad de clientes">
         <table class="basc-table" id="clients-active-table">
             <colgroup>
