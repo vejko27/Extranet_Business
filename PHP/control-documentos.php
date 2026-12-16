@@ -31,9 +31,7 @@ $rows = [];
 
 try {
     $people = $db->query(
-        "SELECT id, apellido_paterno, apellido_materno, nombres, dni, carnet_extranjeria, pasaporte, estado, archivado,
-                JSON_VALID(datos) AS datos_validos,
-                JSON_UNQUOTE(JSON_EXTRACT(datos, '$.campos.vencimiento_documento')) AS vencimiento_identidad
+        "SELECT id, apellido_paterno, apellido_materno, nombres, dni, carnet_extranjeria, pasaporte, estado, archivado
          FROM personal ORDER BY apellido_paterno, apellido_materno, nombres, id"
     )->fetchAll();
     $documents = $db->query(
@@ -44,9 +42,6 @@ try {
         $byPerson[(int) $document['personal_id']][] = $document;
     }
     foreach ($people as $person) {
-        if ((int) $person['datos_validos'] !== 1 || ($person['vencimiento_identidad'] !== null && !is_string($person['vencimiento_identidad']))) {
-            throw new RuntimeException('Los datos de identidad no tienen el formato esperado.');
-        }
         $name = trim($person['apellido_paterno'] . ' ' . $person['apellido_materno'] . ', ' . $person['nombres']);
         $identifiers = [];
         foreach (['dni' => 'DNI', 'carnet_extranjeria' => 'Carnet de extranjería', 'pasaporte' => 'Pasaporte'] as $key => $label) {
@@ -54,23 +49,14 @@ try {
                 $identifiers[] = $label . ': ' . $person[$key];
             }
         }
-        $items = [[
-            'type' => 'Identidad',
-            'description' => $identifiers ? implode(' · ', $identifiers) : 'Sin documento de identidad',
-            'expiry' => $person['vencimiento_identidad'] ?? '',
-            'never_expires' => false,
-            'document_id' => null,
-        ]];
         foreach ($byPerson[(int) $person['id']] ?? [] as $document) {
-            $items[] = [
+            $item = [
                 'type' => $document['clase_documento'] !== '' ? $document['clase_documento'] : 'Adjunto sin tipo',
                 'description' => $document['nombre'],
                 'expiry' => $document['vencimiento'] ?? '',
                 'never_expires' => (int) $document['no_vence'] === 1,
                 'document_id' => (int) $document['id'],
             ];
-        }
-        foreach ($items as $item) {
             $searchText = $name . ' ' . implode(' ', $identifiers) . ' ' . $item['type'] . ' ' . $item['description'];
             if ($search !== '' && mb_stripos($searchText, $search, 0, 'UTF-8') === false) {
                 continue;
@@ -109,7 +95,7 @@ portalStart('Control de documentos');
 ?>
 <div class="clients-header">
     <?php portalBrand(); ?>
-    <div><h1>Control de documentos</h1><p>Seguimiento de documentos de identidad y archivos registrados en Personal.</p></div>
+    <div><h1>Control de documentos</h1><p>Seguimiento de archivos registrados en Personal.</p></div>
 </div>
 <div class="contracts-summary" aria-label="Resumen de vencimientos">
     <div class="contracts-summary-title">Estados</div>
@@ -141,7 +127,7 @@ portalStart('Control de documentos');
             <button type="submit" name="color" value="<?= $color === '1' ? '0' : '1' ?>" class="button-secondary" aria-pressed="<?= $color === '1' ? 'true' : 'false' ?>">Color</button>
         </form>
     </div>
-    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($filter !== ''): ?> Los trabajadores se ordenan por vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes salvo que el documento esté marcado como «No vence».</p>
+    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($filter !== ''): ?> Los trabajadores se ordenan por vencimiento entre los resultados.<?php endif; ?> Las fechas vacías quedan pendientes salvo que el documento esté marcado como «No vence».</p>
     <?php foreach ($groups as $group): $person = $group[0]['person']; $name = $group[0]['name']; ?>
     <section class="documents-person" aria-label="<?= e('Documentos de ' . $name) ?>">
         <h2 class="documents-person-heading"><?= e($name) ?><?php if ($person['estado'] !== 'activo' || (int) $person['archivado'] === 1): ?><small><?= e(ucfirst($person['estado']) . ((int) $person['archivado'] === 1 ? ' · ficha archivada' : '')) ?></small><?php endif; ?></h2>
