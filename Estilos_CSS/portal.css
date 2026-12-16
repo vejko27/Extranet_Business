@@ -220,6 +220,7 @@ th { color: #536a73; }
 .contracts-actions { margin-top: 12px; }
 .contracts-actions .personal-search { flex: 1 1 280px; }
 .contracts-options { margin: 0; }
+.documents-filter-actions button[name="estado"][aria-pressed="true"] { border-color: #087f9d; color: #fff; background: #087f9d; }
 .contracts-card .muted { margin: 12px 0; }
 .contracts-table a { color: #006d88; font-weight: 600; }
 .contracts-table small { display: block; margin-top: 4px; color: #536a73; }

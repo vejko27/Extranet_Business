@@ -14,9 +14,11 @@ header('Cache-Control: no-store, private');
 
 $searchValue = $_GET['buscar'] ?? '';
 $order = $_GET['orden'] ?? '';
+$filter = $_GET['estado'] ?? ($order === 'vencimiento' ? 'por-vencer' : '');
 $color = $_GET['color'] ?? '1';
 if (!is_string($searchValue) || mb_strlen($searchValue, 'UTF-8') > 100
     || !is_string($order) || !in_array($order, ['', 'vencimiento'], true)
+    || !is_string($filter) || !in_array($filter, ['', 'por-vencer', 'vencido'], true)
     || !is_string($color) || !in_array($color, ['0', '1'], true)
 ) {
     http_response_code(400);
@@ -76,11 +78,14 @@ try {
             [$status, $label, $days] = $item['never_expires']
                 ? ['no-vence', 'No vence', null]
                 : estadoVencimiento($item['expiry'], $today);
+            if ($filter !== '' && $status !== $filter) {
+                continue;
+            }
             $counts[$status]++;
             $rows[] = ['person' => $person, 'name' => $name, 'item' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
         }
     }
-    if ($order === 'vencimiento') {
+    if ($filter !== '') {
         usort($rows, static function (array $a, array $b): int {
             $rank = static fn (?int $days): int => $days === null ? 2 : ($days > 0 ? 0 : 1);
             return ($rank($a['days']) <=> $rank($b['days']))
@@ -118,24 +123,25 @@ portalStart('Control de documentos');
     <form method="get" class="contracts-search">
         <label class="sr-only" for="documents-query">Buscar por trabajador, identidad, tipo o archivo</label>
         <input id="documents-query" name="buscar" value="<?= e($search) ?>" maxlength="100" placeholder="Buscar por trabajador, identidad, tipo o archivo">
-        <?php if ($order !== ''): ?><input type="hidden" name="orden" value="<?= e($order) ?>"><?php endif; ?>
+        <?php if ($filter !== ''): ?><input type="hidden" name="estado" value="<?= e($filter) ?>"><?php endif; ?>
         <?php if ($color === '0'): ?><input type="hidden" name="color" value="0"><?php endif; ?>
         <button type="submit">Buscar</button>
         <?php if ($search !== ''): ?><a class="button button-secondary" href="control-documentos.php">Limpiar</a><?php endif; ?>
     </form>
-    <div class="contracts-actions">
+    <div class="contracts-actions documents-filter-actions">
         <form method="get" class="contracts-options">
             <?php if ($search !== ''): ?><input type="hidden" name="buscar" value="<?= e($search) ?>"><?php endif; ?>
             <?php if ($color === '0'): ?><input type="hidden" name="color" value="0"><?php endif; ?>
-            <button type="submit" name="orden" value="<?= $order === 'vencimiento' ? '' : 'vencimiento' ?>" class="button-secondary" aria-pressed="<?= $order === 'vencimiento' ? 'true' : 'false' ?>">Próximo a vencer</button>
+            <button type="submit" name="estado" value="<?= $filter === 'por-vencer' ? '' : 'por-vencer' ?>" class="button-secondary" aria-pressed="<?= $filter === 'por-vencer' ? 'true' : 'false' ?>">Próximos por vencer</button>
+            <button type="submit" name="estado" value="<?= $filter === 'vencido' ? '' : 'vencido' ?>" class="button-secondary" aria-pressed="<?= $filter === 'vencido' ? 'true' : 'false' ?>">Documentos vencidos</button>
         </form>
         <form method="get" class="contracts-options">
             <?php if ($search !== ''): ?><input type="hidden" name="buscar" value="<?= e($search) ?>"><?php endif; ?>
-            <?php if ($order !== ''): ?><input type="hidden" name="orden" value="<?= e($order) ?>"><?php endif; ?>
+            <?php if ($filter !== ''): ?><input type="hidden" name="estado" value="<?= e($filter) ?>"><?php endif; ?>
             <button type="submit" name="color" value="<?= $color === '1' ? '0' : '1' ?>" class="button-secondary" aria-pressed="<?= $color === '1' ? 'true' : 'false' ?>">Color</button>
         </form>
     </div>
-    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($order === 'vencimiento'): ?> Los trabajadores se ordenan por su próximo vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes salvo que el documento esté marcado como «No vence».</p>
+    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($filter !== ''): ?> Los trabajadores se ordenan por vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes salvo que el documento esté marcado como «No vence».</p>
     <?php foreach ($groups as $group): $person = $group[0]['person']; $name = $group[0]['name']; ?>
     <section class="documents-person" aria-label="<?= e('Documentos de ' . $name) ?>">
         <h2 class="documents-person-heading"><?= e($name) ?><?php if ($person['estado'] !== 'activo' || (int) $person['archivado'] === 1): ?><small><?= e(ucfirst($person['estado']) . ((int) $person['archivado'] === 1 ? ' · ficha archivada' : '')) ?></small><?php endif; ?></h2>
