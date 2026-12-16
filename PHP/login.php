@@ -72,6 +72,7 @@ try {
         $db, (int) $user['id'], (int) $user['version_sesion'],
         is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : null
     );
+    registrarIngreso($db, (int) $user['id']);
     if (!session_regenerate_id(true)) {
         throw new RuntimeException('No se pudo regenerar la sesión.');
     }

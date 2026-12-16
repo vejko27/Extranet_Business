@@ -5,8 +5,10 @@
 !/PHP/tests/
 /PHP/tests/*
 !/PHP/tests/cobranzas-pagos.php
+!/PHP/tests/sesiones-monitoreo.php
 !/SQL/
 /SQL/*
 !/SQL/2026-12-10_15-29_facturacion.sql
 !/SQL/2026-12-11_10-58_monitoreo_usuarios.sql
 !/SQL/2026-12-16_16-33_documentos_no_vence.sql
+!/SQL/2026-12-16_16-47_historial_ingresos.sql

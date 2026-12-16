@@ -9,6 +9,18 @@ if ((int) $_SESSION['rol_id'] !== 1) {
     exit('Acceso denegado.');
 }
 
+$userInput = $_GET['usuario'] ?? '';
+$pageInput = $_GET['pagina'] ?? '1';
+if (!is_string($userInput) || ($userInput !== '' && (!ctype_digit($userInput) || (int) $userInput < 1))
+    || !is_string($pageInput) || !ctype_digit($pageInput)
+    || ($pageNumber = filter_var($pageInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => intdiv(PHP_INT_MAX - 51, 50)]])) === false
+    || ($userInput !== '' && filter_var($userInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]) === false)
+) {
+    http_response_code(400);
+    exit('Selecciona un usuario y una página válidos.');
+}
+$userId = $userInput === '' ? 0 : (int) $userInput;
+$historyQuery = $userId > 0 ? ['usuario' => $userId] : [];
 $notice = $_SESSION['monitoreo_notice'] ?? '';
 unset($_SESSION['monitoreo_notice']);
 $error = '';
@@ -31,7 +43,7 @@ try {
             $error = 'La sesión ya no está disponible. Actualiza la lista.';
         } else {
             $_SESSION['monitoreo_notice'] = 'Sesión cerrada. Se bloqueará su próxima solicitud.';
-            header('Location: monitoreo-usuarios.php', true, 303);
+            header('Location: monitoreo-usuarios.php?' . http_build_query($historyQuery + ['pagina' => $pageNumber]), true, 303);
             exit;
         }
     } elseif ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -41,6 +53,12 @@ try {
     }
 
     $sessions = listarSesionesMonitoreadas($db);
+    $users = $db->query('SELECT id, nombre, usuario FROM usuarios ORDER BY nombre, usuario, id')->fetchAll();
+    $history = listarHistorialIngresos($db, $userId, ($pageNumber - 1) * 50);
+    $hasNextHistoryPage = count($history) > 50;
+    if ($hasNextHistoryPage) {
+        array_pop($history);
+    }
 } catch (PDOException $exception) {
     error_log('Smart Business monitoreo de usuarios: ' . $exception->getMessage());
     http_response_code(503);
@@ -88,6 +106,42 @@ portalStart('Monitoreo de Usuarios');
             </tbody>
         </table>
     </div>
+    <?php endif; ?>
+</section>
+<section class="card clients-card" id="historial-ingresos">
+    <h2>Historial de ingresos</h2>
+    <p>Ingresos correctos registrados desde la instalación de esta función. Las horas corresponden a Perú.</p>
+    <form method="get" class="personal-search">
+        <label><span>Usuario</span>
+            <select name="usuario">
+                <option value="">Todos los usuarios</option>
+                <?php foreach ($users as $user): ?>
+                    <option value="<?= (int) $user['id'] ?>"<?= (int) $user['id'] === $userId ? ' selected' : '' ?>><?= e($user['nombre'] . ' (' . $user['usuario'] . ')') ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button type="submit">Consultar</button>
+    </form>
+    <?php if (!$history): ?>
+        <p class="muted">No hay ingresos registrados para esta consulta.</p>
+    <?php else: ?>
+    <div class="table-wrap">
+        <table class="clients-table">
+            <thead><tr><th scope="col">Usuario</th><th scope="col">Fecha y hora de ingreso</th></tr></thead>
+            <tbody>
+            <?php foreach ($history as $entry): ?>
+                <tr><td data-label="Usuario"><?= e($entry['nombre']) ?> (<?= e($entry['usuario']) ?>)</td><td data-label="Fecha y hora de ingreso"><?= e(formatSessionDate($entry['ingresado_en'])) ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+    <?php if ($pageNumber > 1 || $hasNextHistoryPage): ?>
+    <nav class="recurring-pagination" aria-label="Páginas del historial de ingresos">
+        <?php if ($pageNumber > 1): ?><a href="?<?= e(http_build_query($historyQuery + ['pagina' => $pageNumber - 1])) ?>#historial-ingresos">Anterior</a><?php endif; ?>
+        <span>Página <?= $pageNumber ?></span>
+        <?php if ($hasNextHistoryPage): ?><a href="?<?= e(http_build_query($historyQuery + ['pagina' => $pageNumber + 1])) ?>#historial-ingresos">Siguiente</a><?php endif; ?>
+    </nav>
     <?php endif; ?>
 </section>
 <?php portalEnd(); ?>

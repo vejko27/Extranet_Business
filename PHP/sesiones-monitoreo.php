@@ -26,6 +26,29 @@ function registrarSesionMonitoreada(PDO $db, int $userId, int $version, ?string 
     return ['id' => (int) $db->lastInsertId(), 'token' => $token];
 }
 
+function registrarIngreso(PDO $db, int $userId): void
+{
+    $statement = $db->prepare('INSERT INTO historial_ingresos (usuario_id, ingresado_en) VALUES (?, UTC_TIMESTAMP(6))');
+    $statement->execute([$userId]);
+}
+
+function listarHistorialIngresos(PDO $db, int $userId, int $offset): array
+{
+    $sql = 'SELECT h.ingresado_en, u.nombre, u.usuario
+            FROM historial_ingresos h JOIN usuarios u ON u.id = h.usuario_id';
+    if ($userId > 0) {
+        $sql .= ' WHERE h.usuario_id = :usuario';
+    }
+    $sql .= ' ORDER BY h.ingresado_en DESC, h.id DESC LIMIT 51 OFFSET :offset';
+    $statement = $db->prepare($sql);
+    if ($userId > 0) {
+        $statement->bindValue(':usuario', $userId, PDO::PARAM_INT);
+    }
+    $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $statement->execute();
+    return $statement->fetchAll();
+}
+
 function actualizarSesionMonitoreada(PDO $db, int $id, int $userId, int $version, string $token): bool
 {
     $statement = $db->prepare(
