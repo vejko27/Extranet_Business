@@ -4,7 +4,6 @@ declare(strict_types=1);
 require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/vencimientos.php';
-require __DIR__ . '/personal-checklist.php';
 
 $canViewPersonal = puede('Recursos Humanos', 'ver');
 if (!$canViewPersonal && !puede('Control de documentos', 'ver')) {
@@ -25,7 +24,7 @@ if (!is_string($searchValue) || mb_strlen($searchValue, 'UTF-8') > 100
 }
 $search = trim($searchValue);
 $today = new DateTimeImmutable('today');
-$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0, 'no-recibido' => 0, 'no-vence' => 0];
+$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0];
 $rows = [];
 
 try {
@@ -38,18 +37,10 @@ try {
     $documents = $db->query(
         'SELECT id, personal_id, nombre, clase_documento, vencimiento FROM personal_documentos ORDER BY creado_en DESC, id DESC'
     )->fetchAll();
-    $checklistEntries = $db->query(
-        'SELECT personal_id, documento, recibido, vencimiento FROM personal_documentos_checklist'
-    )->fetchAll();
     $byPerson = [];
     foreach ($documents as $document) {
         $byPerson[(int) $document['personal_id']][] = $document;
     }
-    $checklistByPerson = [];
-    foreach ($checklistEntries as $entry) {
-        $checklistByPerson[(int) $entry['personal_id']][$entry['documento']] = $entry;
-    }
-
     foreach ($people as $person) {
         if ((int) $person['datos_validos'] !== 1 || ($person['vencimiento_identidad'] !== null && !is_string($person['vencimiento_identidad']))) {
             throw new RuntimeException('Los datos de identidad no tienen el formato esperado.');
@@ -66,7 +57,6 @@ try {
             'description' => $identifiers ? implode(' · ', $identifiers) : 'Sin documento de identidad',
             'expiry' => $person['vencimiento_identidad'] ?? '',
             'document_id' => null,
-            'checklist' => null,
         ]];
         foreach ($byPerson[(int) $person['id']] ?? [] as $document) {
             $items[] = [
@@ -74,17 +64,6 @@ try {
                 'description' => $document['nombre'],
                 'expiry' => $document['vencimiento'] ?? '',
                 'document_id' => (int) $document['id'],
-                'checklist' => null,
-            ];
-        }
-        foreach ($documentChecklist as $key => $definition) {
-            $entry = $checklistByPerson[(int) $person['id']][$key] ?? [];
-            $items[] = [
-                'type' => 'Lista: ' . $definition[0],
-                'description' => $definition[1],
-                'expiry' => $entry['vencimiento'] ?? '',
-                'document_id' => null,
-                'checklist' => ['received' => (bool) ($entry['recibido'] ?? false), 'never_expires' => $definition[2]],
             ];
         }
         foreach ($items as $item) {
@@ -92,9 +71,7 @@ try {
             if ($search !== '' && mb_stripos($searchText, $search, 0, 'UTF-8') === false) {
                 continue;
             }
-            [$status, $label, $days] = $item['checklist'] !== null
-                ? estadoDocumentoChecklist($item['checklist']['received'], $item['checklist']['never_expires'], $item['expiry'], $today)
-                : estadoVencimiento($item['expiry'], $today);
+            [$status, $label, $days] = estadoVencimiento($item['expiry'], $today);
             $counts[$status]++;
             $rows[] = ['person' => $person, 'name' => $name, 'item' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
         }
@@ -131,8 +108,6 @@ portalStart('Control de documentos');
     <div class="contracts-summary-por-vencer"><strong>1 a 6 días</strong><span>Por vencer · <?= $counts['por-vencer'] ?></span></div>
     <div class="contracts-summary-vencido"><strong>0 o menos días</strong><span>Vencido · <?= $counts['vencido'] ?></span></div>
     <div class="contracts-summary-pendiente"><strong>Fecha pendiente</strong><span>Sin vencimiento registrado · <?= $counts['pendiente'] ?></span></div>
-    <div class="contracts-summary-pendiente"><strong>No marcado</strong><span>Lista de documentos · <?= $counts['no-recibido'] ?></span></div>
-    <div class="contracts-summary-pendiente"><strong>No vence</strong><span>Lista de documentos · <?= $counts['no-vence'] ?></span></div>
 </div>
 <section class="card clients-card contracts-card">
     <form method="get" class="contracts-search">
@@ -155,7 +130,7 @@ portalStart('Control de documentos');
             <button type="submit" name="color" value="<?= $color === '1' ? '0' : '1' ?>" class="button-secondary" aria-pressed="<?= $color === '1' ? 'true' : 'false' ?>">Color</button>
         </form>
     </div>
-    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($order === 'vencimiento'): ?> Los trabajadores se ordenan por su próximo vencimiento entre los resultados.<?php endif; ?> La lista de documentos se marca manualmente y sus fechas son independientes de los adjuntos. El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes.</p>
+    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($order === 'vencimiento'): ?> Los trabajadores se ordenan por su próximo vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes.</p>
     <?php foreach ($groups as $group): $person = $group[0]['person']; $name = $group[0]['name']; ?>
     <section class="documents-person" aria-label="<?= e('Documentos de ' . $name) ?>">
         <h2 class="documents-person-heading"><?= e($name) ?><?php if ($person['estado'] !== 'activo' || (int) $person['archivado'] === 1): ?><small><?= e(ucfirst($person['estado']) . ((int) $person['archivado'] === 1 ? ' · ficha archivada' : '')) ?></small><?php endif; ?></h2>
