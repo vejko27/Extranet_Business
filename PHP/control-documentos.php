@@ -24,7 +24,7 @@ if (!is_string($searchValue) || mb_strlen($searchValue, 'UTF-8') > 100
 }
 $search = trim($searchValue);
 $today = new DateTimeImmutable('today');
-$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0];
+$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0, 'no-vence' => 0];
 $rows = [];
 
 try {
@@ -35,7 +35,7 @@ try {
          FROM personal ORDER BY apellido_paterno, apellido_materno, nombres, id"
     )->fetchAll();
     $documents = $db->query(
-        'SELECT id, personal_id, nombre, clase_documento, vencimiento FROM personal_documentos ORDER BY creado_en DESC, id DESC'
+        'SELECT id, personal_id, nombre, clase_documento, vencimiento, no_vence FROM personal_documentos ORDER BY creado_en DESC, id DESC'
     )->fetchAll();
     $byPerson = [];
     foreach ($documents as $document) {
@@ -56,6 +56,7 @@ try {
             'type' => 'Identidad',
             'description' => $identifiers ? implode(' · ', $identifiers) : 'Sin documento de identidad',
             'expiry' => $person['vencimiento_identidad'] ?? '',
+            'never_expires' => false,
             'document_id' => null,
         ]];
         foreach ($byPerson[(int) $person['id']] ?? [] as $document) {
@@ -63,6 +64,7 @@ try {
                 'type' => $document['clase_documento'] !== '' ? $document['clase_documento'] : 'Adjunto sin tipo',
                 'description' => $document['nombre'],
                 'expiry' => $document['vencimiento'] ?? '',
+                'never_expires' => (int) $document['no_vence'] === 1,
                 'document_id' => (int) $document['id'],
             ];
         }
@@ -71,7 +73,9 @@ try {
             if ($search !== '' && mb_stripos($searchText, $search, 0, 'UTF-8') === false) {
                 continue;
             }
-            [$status, $label, $days] = estadoVencimiento($item['expiry'], $today);
+            [$status, $label, $days] = $item['never_expires']
+                ? ['no-vence', 'No vence', null]
+                : estadoVencimiento($item['expiry'], $today);
             $counts[$status]++;
             $rows[] = ['person' => $person, 'name' => $name, 'item' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
         }
@@ -108,6 +112,7 @@ portalStart('Control de documentos');
     <div class="contracts-summary-por-vencer"><strong>1 a 6 días</strong><span>Por vencer · <?= $counts['por-vencer'] ?></span></div>
     <div class="contracts-summary-vencido"><strong>0 o menos días</strong><span>Vencido · <?= $counts['vencido'] ?></span></div>
     <div class="contracts-summary-pendiente"><strong>Fecha pendiente</strong><span>Sin vencimiento registrado · <?= $counts['pendiente'] ?></span></div>
+    <div class="contracts-summary-pendiente"><strong>No vence</strong><span>Documentos · <?= $counts['no-vence'] ?></span></div>
 </div>
 <section class="card clients-card contracts-card">
     <form method="get" class="contracts-search">
@@ -130,7 +135,7 @@ portalStart('Control de documentos');
             <button type="submit" name="color" value="<?= $color === '1' ? '0' : '1' ?>" class="button-secondary" aria-pressed="<?= $color === '1' ? 'true' : 'false' ?>">Color</button>
         </form>
     </div>
-    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($order === 'vencimiento'): ?> Los trabajadores se ordenan por su próximo vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes.</p>
+    <p class="muted">Mostrando <?= count($rows) ?> registro(s), agrupados por trabajador.<?php if ($order === 'vencimiento'): ?> Los trabajadores se ordenan por su próximo vencimiento entre los resultados.<?php endif; ?> El vencimiento de identidad es el único registrado en la ficha y se muestra para todos sus documentos de identidad en conjunto. Las fechas vacías quedan pendientes salvo que el documento esté marcado como «No vence».</p>
     <?php foreach ($groups as $group): $person = $group[0]['person']; $name = $group[0]['name']; ?>
     <section class="documents-person" aria-label="<?= e('Documentos de ' . $name) ?>">
         <h2 class="documents-person-heading"><?= e($name) ?><?php if ($person['estado'] !== 'activo' || (int) $person['archivado'] === 1): ?><small><?= e(ucfirst($person['estado']) . ((int) $person['archivado'] === 1 ? ' · ficha archivada' : '')) ?></small><?php endif; ?></h2>
@@ -145,7 +150,7 @@ portalStart('Control de documentos');
                     <?php if ($index === 0): ?><th scope="rowgroup" rowspan="<?= count($group) ?>" class="documents-person-cell"><?= e($name) ?><?php if ($person['estado'] !== 'activo' || (int) $person['archivado'] === 1): ?><small><?= e(ucfirst($person['estado']) . ((int) $person['archivado'] === 1 ? ' · ficha archivada' : '')) ?></small><?php endif; ?></th><?php endif; ?>
                     <td data-label="Tipo"><?= e($item['type']) ?></td>
                     <td data-label="Documento o archivo"><?= e($item['description']) ?></td>
-                    <td data-label="Vencimiento"><?= $item['expiry'] !== '' ? e((new DateTimeImmutable($item['expiry']))->format('d/m/Y')) : '—' ?></td>
+                    <td data-label="Vencimiento"><?= $item['never_expires'] ? 'No vence' : ($item['expiry'] !== '' ? e((new DateTimeImmutable($item['expiry']))->format('d/m/Y')) : '—') ?></td>
                     <td data-label="Días disponibles"><?= $row['days'] !== null ? $row['days'] : '—' ?></td>
                     <td data-label="Estado"><strong><?= e($row['label']) ?></strong></td>
                     <td data-label="Archivo"><?php if ($item['document_id'] !== null): ?><a href="personal-documentos.php?id=<?= (int) $person['id'] ?>&amp;documento=<?= $item['document_id'] ?>&amp;vista=1" target="_blank" rel="noopener noreferrer">Visualizar</a> · <a href="personal-documentos.php?id=<?= (int) $person['id'] ?>&amp;documento=<?= $item['document_id'] ?>">Descargar</a><?php else: ?>—<?php endif; ?></td>

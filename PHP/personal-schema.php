@@ -32,6 +32,7 @@ function instalarEsquemaPersonal(PDO $db): void
             tipo VARCHAR(30) NOT NULL,
             clase_documento VARCHAR(150) NOT NULL DEFAULT '',
             vencimiento DATE NULL DEFAULT NULL,
+            no_vence TINYINT(1) NOT NULL DEFAULT 0,
             contenido LONGBLOB NOT NULL,
             creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE CASCADE
@@ -48,6 +49,10 @@ function instalarEsquemaPersonal(PDO $db): void
     $statement->execute(['personal_documentos', 'vencimiento']);
     if ((int) $statement->fetchColumn() === 0) {
         $db->exec('ALTER TABLE personal_documentos ADD COLUMN vencimiento DATE NULL DEFAULT NULL');
+    }
+    $statement->execute(['personal_documentos', 'no_vence']);
+    if ((int) $statement->fetchColumn() === 0) {
+        $db->exec('ALTER TABLE personal_documentos ADD COLUMN no_vence TINYINT(1) NOT NULL DEFAULT 0');
     }
     $db->exec(
         "CREATE TABLE IF NOT EXISTS personal_documentos_checklist (

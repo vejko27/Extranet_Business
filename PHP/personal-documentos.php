@@ -28,12 +28,16 @@ function datosControlDocumento(): array
 {
     $class = $_POST['clase_documento'] ?? '';
     $expiry = $_POST['vencimiento'] ?? '';
-    if (!is_string($class) || !is_string($expiry)) {
+    $neverExpires = $_POST['no_vence'] ?? '0';
+    if (!is_string($class) || !is_string($expiry) || !is_string($neverExpires) || !in_array($neverExpires, ['0', '1'], true)) {
         throw new InvalidArgumentException('Revisa el tipo y el vencimiento del documento.');
     }
     $class = trim($class);
     if (mb_strlen($class, 'UTF-8') > 150 || preg_match('/[\x00-\x1f\x7f]/', $class)) {
         throw new InvalidArgumentException('El tipo de documento no es válido.');
+    }
+    if ($neverExpires === '1' && $expiry !== '') {
+        throw new InvalidArgumentException('Un documento que no vence no puede tener fecha de vencimiento.');
     }
     if ($expiry !== '') {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $expiry);
@@ -41,7 +45,7 @@ function datosControlDocumento(): array
             throw new InvalidArgumentException('Revisa la fecha de vencimiento del documento.');
         }
     }
-    return [$class, $expiry === '' ? null : $expiry];
+    return [$class, $expiry === '' ? null : $expiry, (int) $neverExpires];
 }
 
 try {
@@ -164,10 +168,10 @@ try {
             if ($name === '' || mb_strlen($name, 'UTF-8') > 255 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
                 throw new InvalidArgumentException('El nombre del archivo no es válido.');
             }
-            [$class, $expiry] = datosControlDocumento();
+            [$class, $expiry, $neverExpires] = datosControlDocumento();
             $uploaded = personalArchivo($file, 50 * 1024 * 1024, true);
-            $statement = $db->prepare('INSERT INTO personal_documentos (personal_id, nombre, tipo, clase_documento, vencimiento, contenido) SELECT id, ?, ?, ?, ?, ? FROM personal WHERE id = ? AND archivado = 0');
-            $statement->execute([$name, $uploaded['tipo'], $class, $expiry, $uploaded['contenido'], $id]);
+            $statement = $db->prepare('INSERT INTO personal_documentos (personal_id, nombre, tipo, clase_documento, vencimiento, no_vence, contenido) SELECT id, ?, ?, ?, ?, ?, ? FROM personal WHERE id = ? AND archivado = 0');
+            $statement->execute([$name, $uploaded['tipo'], $class, $expiry, $neverExpires, $uploaded['contenido'], $id]);
             if ($statement->rowCount() !== 1) {
                 throw new InvalidArgumentException('La ficha no existe o está archivada.');
             }
@@ -180,12 +184,12 @@ try {
             if (!is_string($documentId) || !ctype_digit($documentId) || (int) $documentId < 1) {
                 throw new InvalidArgumentException('Documento no válido.');
             }
-            [$class, $expiry] = datosControlDocumento();
-            $statement = $db->prepare('UPDATE personal_documentos d JOIN personal p ON p.id = d.personal_id SET d.clase_documento = ?, d.vencimiento = ? WHERE d.id = ? AND p.id = ? AND p.archivado = 0');
-            $statement->execute([$class, $expiry, (int) $documentId, $id]);
+            [$class, $expiry, $neverExpires] = datosControlDocumento();
+            $statement = $db->prepare('UPDATE personal_documentos d JOIN personal p ON p.id = d.personal_id SET d.clase_documento = ?, d.vencimiento = ?, d.no_vence = ? WHERE d.id = ? AND p.id = ? AND p.archivado = 0');
+            $statement->execute([$class, $expiry, $neverExpires, (int) $documentId, $id]);
             if ($statement->rowCount() === 0) {
-                $statement = $db->prepare('SELECT COUNT(*) FROM personal_documentos d JOIN personal p ON p.id = d.personal_id WHERE d.id = ? AND p.id = ? AND p.archivado = 0 AND d.clase_documento = ? AND d.vencimiento <=> ?');
-                $statement->execute([(int) $documentId, $id, $class, $expiry]);
+                $statement = $db->prepare('SELECT COUNT(*) FROM personal_documentos d JOIN personal p ON p.id = d.personal_id WHERE d.id = ? AND p.id = ? AND p.archivado = 0 AND d.clase_documento = ? AND d.vencimiento <=> ? AND d.no_vence = ?');
+                $statement->execute([(int) $documentId, $id, $class, $expiry, $neverExpires]);
                 if ((int) $statement->fetchColumn() !== 1) {
                     throw new InvalidArgumentException('El documento no existe o la ficha está archivada.');
                 }
@@ -212,7 +216,7 @@ try {
         header('Location: personal-documentos.php?id=' . $id, true, 303);
         exit;
     }
-    $statement = $db->prepare('SELECT id, nombre, tipo, clase_documento, vencimiento, creado_en FROM personal_documentos WHERE personal_id = ? ORDER BY creado_en DESC, id DESC');
+    $statement = $db->prepare('SELECT id, nombre, tipo, clase_documento, vencimiento, no_vence, creado_en FROM personal_documentos WHERE personal_id = ? ORDER BY creado_en DESC, id DESC');
     $statement->execute([$id]);
     $documents = $statement->fetchAll();
 } catch (InvalidArgumentException $exception) {
@@ -224,7 +228,7 @@ try {
         $error .= ' No se guardaron los cambios de la lista.';
     }
     try {
-        $statement = $db->prepare('SELECT id, nombre, tipo, clase_documento, vencimiento, creado_en FROM personal_documentos WHERE personal_id = ? ORDER BY creado_en DESC, id DESC');
+        $statement = $db->prepare('SELECT id, nombre, tipo, clase_documento, vencimiento, no_vence, creado_en FROM personal_documentos WHERE personal_id = ? ORDER BY creado_en DESC, id DESC');
         $statement->execute([$id]);
         $documents = $statement->fetchAll();
     } catch (PDOException $queryException) {
@@ -295,11 +299,12 @@ portalStart('Documentos del personal');
 <?php if (puede('Recursos Humanos', 'crear') && !(int) $person['archivado']): ?>
 <section class="card personal-card">
     <h2>Agregar documento</h2>
-    <form method="post" enctype="multipart/form-data" class="personal-search">
+    <form method="post" enctype="multipart/form-data" class="personal-search document-expiry-form">
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="accion" value="subir">
         <label><span>PDF, JPG o PNG (máximo 50 MB)</span><input type="file" name="documento" accept="application/pdf,image/jpeg,image/png" required></label>
         <label><span>Tipo de documento (opcional)</span><input name="clase_documento" maxlength="150"></label>
         <label><span>Vencimiento (opcional)</span><input type="date" name="vencimiento"></label>
+        <label><span>Vigencia</span><select name="no_vence"><option value="0">Con fecha o pendiente</option><option value="1">No vence</option></select></label>
         <button type="submit">Subir documento</button>
     </form>
 </section>
@@ -307,7 +312,7 @@ portalStart('Documentos del personal');
 <section class="card personal-card"><h2>Documentos registrados</h2><div class="table-wrap">
 <table class="users-table"><thead><tr><th>Nombre</th><th>Tipo</th><th>Vencimiento</th><th>Fecha de carga</th><th>Acciones</th></tr></thead><tbody>
 <?php foreach ($documents as $document): ?>
-    <tr><td data-label="Nombre"><?= e($document['nombre']) ?></td><td data-label="Tipo"><?= e($document['clase_documento'] !== '' ? $document['clase_documento'] : 'Sin tipo') ?></td><td data-label="Vencimiento"><?= e($document['vencimiento'] ?? 'Pendiente') ?></td><td data-label="Fecha de carga"><?= e($document['creado_en']) ?></td><td data-label="Acciones"><div class="actions">
+    <tr><td data-label="Nombre"><?= e($document['nombre']) ?></td><td data-label="Tipo"><?= e($document['clase_documento'] !== '' ? $document['clase_documento'] : 'Sin tipo') ?></td><td data-label="Vencimiento"><?= e((int) $document['no_vence'] === 1 ? 'No vence' : ($document['vencimiento'] ?? 'Pendiente')) ?></td><td data-label="Fecha de carga"><?= e($document['creado_en']) ?></td><td data-label="Acciones"><div class="actions">
         <a class="button document-preview" href="personal-documentos.php?id=<?= $id ?>&amp;documento=<?= (int) $document['id'] ?>&amp;vista=1" target="_blank" rel="noopener noreferrer" aria-label="<?= e('Visualizar ' . $document['nombre'] . ' en una pestaña nueva') ?>" title="Visualizar en una pestaña nueva">
             <svg class="document-preview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             Visualizar
@@ -319,10 +324,11 @@ portalStart('Documentos del personal');
     </div>
     <?php if (puede('Recursos Humanos', 'editar') && !(int) $person['archivado']): ?>
         <details class="personal-document-edit"><summary>Editar tipo y vencimiento</summary>
-            <form method="post" class="personal-search">
+            <form method="post" class="personal-search document-expiry-form">
                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="accion" value="editar_datos"><input type="hidden" name="documento_id" value="<?= (int) $document['id'] ?>">
                 <label><span>Tipo de documento</span><input name="clase_documento" maxlength="150" value="<?= e($document['clase_documento']) ?>"></label>
                 <label><span>Vencimiento</span><input type="date" name="vencimiento" value="<?= e($document['vencimiento'] ?? '') ?>"></label>
+                <label><span>Vigencia</span><select name="no_vence"><option value="0">Con fecha o pendiente</option><option value="1" <?= (int) $document['no_vence'] === 1 ? 'selected' : '' ?>>No vence</option></select></label>
                 <button type="submit">Guardar</button>
             </form>
         </details>
@@ -331,4 +337,5 @@ portalStart('Documentos del personal');
 <?php endforeach; ?>
 <?php if (!$documents): ?><tr><td colspan="5">No hay documentos registrados.</td></tr><?php endif; ?>
 </tbody></table></div></section>
+<script src="../Desarrollos_JS/personal-documentos.js?v=<?= filemtime(dirname(__DIR__) . '/Desarrollos_JS/personal-documentos.js') ?>" defer></script>
 <?php portalEnd(); ?>
