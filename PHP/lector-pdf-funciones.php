@@ -5,6 +5,28 @@ require_once __DIR__ . '/manuales-pdf.php';
 
 function sugerirNombrePdf(string $texto): array
 {
+    if (preg_match('/\bmovimientos\b/iu', $texto)
+        && preg_match('/\bfecha\b/iu', $texto)
+        && preg_match('/\b(?:operaci[oó]n|transacci[oó]n|cargo|abono|importe)\b/iu', $texto)
+    ) {
+        $nombre = 'Movimientos_bancarios';
+        $fecha = '(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})';
+        if (preg_match('/\b(?:per[ií]odo|desde)\b[^\r\n]*?' . $fecha . '[ \t]*(?:al|a|hasta|[-–—])[ \t]*' . $fecha . '/iu', $texto, $datos)
+            && checkdate((int) $datos[2], (int) $datos[1], (int) $datos[3])
+            && checkdate((int) $datos[5], (int) $datos[4], (int) $datos[6])
+        ) {
+            $desde = sprintf('%04d-%02d-%02d', $datos[3], $datos[2], $datos[1]);
+            $hasta = sprintf('%04d-%02d-%02d', $datos[6], $datos[5], $datos[4]);
+            if ($desde <= $hasta) {
+                $nombre .= substr($desde, 0, 7) === substr($hasta, 0, 7)
+                    ? '_' . substr($desde, 0, 7)
+                    : '_' . $desde . '_a_' . $hasta;
+                return ['nombre' => $nombre . '.pdf', 'detalle' => 'Se detectaron posibles movimientos bancarios y un período explícito. Verifica la propuesta.'];
+            }
+        }
+        return ['nombre' => $nombre . '.pdf', 'detalle' => 'Se detectaron posibles movimientos bancarios, pero no un período explícito. Revisa y completa el nombre.'];
+    }
+
     if (preg_match('/\b([FB]\d{3})\s*[-–—]\s*(\d{3,12})\b/iu', $texto, $match)) {
         $serie = strtoupper($match[1]);
         $tipo = $serie[0] === 'F' ? 'Factura' : 'Boleta';
@@ -45,6 +67,24 @@ function sugerirNombrePdf(string $texto): array
         }
     }
     return ['nombre' => '', 'detalle' => 'No se encontró un nombre confiable. Ingresa uno manualmente.'];
+}
+
+function normalizarNumerosOcrPdf(string $texto): string
+{
+    return preg_replace_callback(
+        '/\b(factura|boleta)([ \t:]*)((?:F|B))([0-9OIL]{3})([ \t]*[-–—][ \t]*)([0-9OIL]{3,12})\b/iu',
+        static function (array $match): string {
+            $tipo = mb_strtolower($match[1]);
+            if (($tipo === 'factura' && strtoupper($match[3]) !== 'F')
+                || ($tipo === 'boleta' && strtoupper($match[3]) !== 'B')) {
+                return $match[0];
+            }
+            return $match[1] . $match[2] . strtoupper($match[3])
+                . strtr(strtoupper($match[4]), ['O' => '0', 'I' => '1', 'L' => '1'])
+                . $match[5] . strtr(strtoupper($match[6]), ['O' => '0', 'I' => '1', 'L' => '1']);
+        },
+        $texto
+    );
 }
 
 function ejecutarLectorPdf(array $comando, int $limite = 60): string
@@ -161,7 +201,7 @@ function leerNombrePdf(string $path): array
         return $suggestion;
     }
     for ($page = 1; $page <= $pages; $page++) {
-        $texto .= "\n" . reconocerPaginaPdf($pdf, $page);
+        $texto .= "\n" . normalizarNumerosOcrPdf(reconocerPaginaPdf($pdf, $page));
         $suggestion = sugerirNombrePdf($texto);
         if (preg_match('/^(?:Factura|Boleta)_[FB]\d{3}-\d+\.pdf$/', $suggestion['nombre'])) {
             break;
