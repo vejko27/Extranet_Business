@@ -65,4 +65,44 @@ $summary = resumenCobranzas($db, 1, 'PEN');
 assertCobranzas((float) $summary['cargos'] === 100.0, 'Los cargos originales no se restauraron al desmarcar el pago.');
 assertCobranzas((float) $summary['saldo_neto'] === 90.0, 'El saldo total no se restauró al desmarcar el pago.');
 
+$db->exec("INSERT INTO cobranzas_documentos VALUES
+    (2, 'Z-1', 'Zulu', 'USD-1', '', CURDATE(), CURDATE(), 0, 0, 0, 50, 0, 50),
+    (2, 'A-1', 'Águila', 'PEN-1', '', CURDATE(), DATE_SUB(CURDATE(), INTERVAL 1 DAY), 100, 0, 100, 0, 0, 0),
+    (2, 'A-1', 'Águila', 'USD-2', '', CURDATE(), NULL, 0, 0, 0, 30, 0, 30),
+    (2, 'A-1', 'Águila SAC', 'PEN-2', '', CURDATE(), CURDATE(), 20, 0, 20, 0, 0, 0),
+    (2, 'B-1', 'Beta', 'AMBAS-1', '', CURDATE(), DATE_SUB(CURDATE(), INTERVAL 1 DAY), 40, 0, 40, 10, 0, 10),
+    (2, 'A-1', 'Águila', 'NC-2', '', CURDATE(), NULL, 0, 90, -90, 0, 80, -80),
+    (2, 'A-1', 'Águila', 'PAGADO-1', '', CURDATE(), NULL, 500, 0, 500, 500, 0, 500),
+    (2, 'SIN-DEUDA', 'Sin deuda', 'NC-3', '', CURDATE(), NULL, 0, 10, -10, 0, 0, 0)");
+$db->exec("INSERT INTO cobranzas_estados_pago VALUES ('A-1', 'PAGADO-1', 'Pagado')");
+$clients = clientesConDeudaUnificadaCobranzas($db, 2, null, null);
+assertCobranzas(array_column($clients, 'cliente_codigo') === ['A-1', 'B-1', 'Z-1'], 'El listado unificado no está ordenado alfabéticamente o repite clientes.');
+$aguila = $clients[0];
+assertCobranzas((float) $aguila['vencido_pen'] === 100.0 && (float) $aguila['por_vencer_pen'] === 20.0
+    && (float) $aguila['sin_vencimiento_pen'] === 0.0 && (float) $aguila['deuda_pen'] === 120.0,
+    'Los conceptos en soles no excluyeron pagos o compensaron saldos a favor.');
+assertCobranzas((float) $aguila['vencido_usd'] === 0.0 && (float) $aguila['por_vencer_usd'] === 0.0
+    && (float) $aguila['sin_vencimiento_usd'] === 30.0 && (float) $aguila['deuda_usd'] === 30.0,
+    'Los conceptos en dólares se mezclaron con los importes en soles.');
+assertCobranzas((int) $clients[1]['documentos'] === 1 && (float) $clients[2]['por_vencer_usd'] === 50.0
+    && (float) $clients[2]['deuda_pen'] === 0.0, 'El documento en ambas monedas se duplicó o se omitió un cliente con deuda solo en dólares.');
+assertCobranzas(documentosClientesConDeudaCobranzas($db, 2, 'TODOS', null, null, $clients)
+    === [['PEN-1', 'PEN-2', 'USD-2'], ['AMBAS-1'], ['USD-1']], 'Los documentos no coinciden con la deuda unificada.');
+$filtered = clientesConDeudaUnificadaCobranzas($db, 2, null, null, null, null, 'guila');
+assertCobranzas(count($filtered) === 1 && (float) $filtered[0]['deuda_pen'] === 120.0, 'La búsqueda por nombre perdió importes del mismo cliente.');
+assertCobranzas(array_column(clientesConDeudaUnificadaCobranzas($db, 2, null, null, null, null, 'Z-1'), 'cliente_codigo') === ['Z-1'], 'La búsqueda por código no funciona.');
+assertCobranzas(clientesConDeudaUnificadaCobranzas($db, 2, null, null, 'B-1', null, 'Zulu') === [], 'La búsqueda no respeta el cliente seleccionado.');
+assertCobranzas(clientesConDeudaUnificadaCobranzas($db, 999, null, null) === [], 'El listado mezcló cargas.');
+
+$db->exec("INSERT INTO cobranzas_documentos VALUES
+    (3, 'PERIODO', 'Período', 'ENERO', '', '2026-01-03', '2026-01-15', 10, 0, 10, 5, 0, 5),
+    (3, 'PERIODO', 'Período', 'SIN-FECHA', '', '2026-01-10', NULL, 20, 0, 20, 0, 0, 0),
+    (3, 'PERIODO', 'Período', 'FEBRERO', '', '2026-01-10', '2026-02-01', 80, 0, 80, 0, 0, 0)");
+$periodClients = clientesConDeudaUnificadaCobranzas($db, 3, '2026-01-01', '2026-02-01');
+assertCobranzas(count($periodClients) === 1 && (float) $periodClients[0]['deuda_pen'] === 30.0
+    && (float) $periodClients[0]['deuda_usd'] === 5.0, 'El listado no respeta el período por vencimiento o emisión.');
+assertCobranzas(documentosClientesConDeudaCobranzas($db, 3, 'TODOS', '2026-01-01', '2026-02-01', $periodClients)
+    === [['ENERO', 'SIN-FECHA']], 'Los documentos unificados no respetan el período.');
+assertCobranzas(clientesConDeudaUnificadaCobranzas($db, 3, null, null, null, 1) === $periodClients, 'El filtro de mes en todos los años no coincide con los documentos del período.');
+
 echo "Pruebas de pagos de cobranzas correctas.\n";

@@ -455,12 +455,49 @@ function clientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, ?stri
     return $statement->fetchAll();
 }
 
+function clientesConDeudaUnificadaCobranzas(PDO $db, int $loadId, ?string $start, ?string $end, ?string $clientCode = null, ?int $month = null, string $search = ''): array
+{
+    $selections = [];
+    $totals = [];
+    $params = [':base_load' => $loadId];
+    foreach (['PEN' => 'pen', 'USD' => 'usd'] as $currency => $suffix) {
+        [$where, $currencyParams] = filtrosDocumentosCobranzas($loadId, $currency, $start, $end, '', 'todos', $suffix . '_', $clientCode, $month);
+        $params += $currencyParams;
+        $selections[] = "CASE WHEN $where AND saldo_$suffix > 0 THEN saldo_$suffix ELSE 0 END AS pendiente_$suffix";
+        $totals[] = "SUM(pendiente_$suffix) AS deuda_$suffix";
+        $totals[] = "SUM(CASE WHEN vencimiento_documento < CURDATE() THEN pendiente_$suffix ELSE 0 END) AS vencido_$suffix";
+        $totals[] = "SUM(CASE WHEN vencimiento_documento >= CURDATE() THEN pendiente_$suffix ELSE 0 END) AS por_vencer_$suffix";
+        $totals[] = "SUM(CASE WHEN vencimiento_documento IS NULL THEN pendiente_$suffix ELSE 0 END) AS sin_vencimiento_$suffix";
+    }
+    $having = '';
+    if ($search !== '') {
+        $having = ' HAVING (cliente_nombre LIKE :search_name OR cliente_codigo LIKE :search_code)';
+        $params[':search_name'] = '%' . $search . '%';
+        $params[':search_code'] = '%' . $search . '%';
+    }
+    $statement = $db->prepare('SELECT cliente_codigo, MIN(cliente_nombre) AS cliente_nombre,
+        COUNT(DISTINCT documento) AS documentos, ' . implode(', ', $totals) . '
+        FROM (
+            SELECT cliente_codigo, cliente_nombre, documento, vencimiento_documento, ' . implode(', ', $selections) . '
+            FROM cobranzas_documentos
+            WHERE importacion_id = :base_load
+                AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
+                    WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
+                        AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = \'Pagado\')
+        ) pendientes
+        WHERE pendiente_pen > 0 OR pendiente_usd > 0
+        GROUP BY cliente_codigo' . $having . '
+        ORDER BY cliente_nombre, cliente_codigo');
+    $statement->execute($params);
+    return $statement->fetchAll();
+}
+
 function documentosClientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, ?string $start, ?string $end, array $clients, ?int $month = null): array
 {
     if (!$clients) {
         return [];
     }
-    if (!in_array($currency, ['PEN', 'USD'], true)) {
+    if (!in_array($currency, ['PEN', 'USD', 'TODOS'], true)) {
         throw new InvalidArgumentException('Selecciona una moneda válida.');
     }
     $selections = [];
@@ -469,28 +506,33 @@ function documentosClientesConDeudaCobranzas(PDO $db, int $loadId, string $curre
         $selections[] = 'SELECT ? AS indice, ? AS codigo, ? AS nombre';
         array_push($params, $index, $client['cliente_codigo'], $client['cliente_nombre']);
     }
-    $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
-    $periodDate = fechaPeriodoCobranzas($currency);
-    $periodCondition = $start === null ? '' : " AND ($periodDate) >= ?";
-    if ($start !== null && $end !== null) {
-        $periodCondition .= " AND ($periodDate) < ?";
+    $conditions = [];
+    $filterParams = [];
+    foreach ($currency === 'TODOS' ? ['PEN', 'USD'] : [$currency] as $documentCurrency) {
+        $balance = $documentCurrency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
+        $periodDate = fechaPeriodoCobranzas($documentCurrency);
+        $periodCondition = $start === null ? '' : " AND ($periodDate) >= ?";
+        if ($start !== null) {
+            $filterParams[] = $start;
+            if ($end !== null) {
+                $periodCondition .= " AND ($periodDate) < ?";
+                $filterParams[] = $end;
+            }
+        }
+        $periodCondition .= condicionMesCobranzas($documentCurrency, $month);
+        $conditions[] = "(d.$balance > 0 $periodCondition)";
     }
-    $periodCondition .= condicionMesCobranzas($currency, $month);
-    $statement = $db->prepare('SELECT seleccion.indice, d.documento FROM cobranzas_documentos d
+    $nameCondition = $currency === 'TODOS' ? '' : ' AND d.cliente_nombre = seleccion.nombre';
+    $statement = $db->prepare('SELECT DISTINCT seleccion.indice, d.documento FROM cobranzas_documentos d
         JOIN (' . implode(' UNION ALL ', $selections) . ") seleccion
-        ON d.cliente_codigo = seleccion.codigo AND d.cliente_nombre = seleccion.nombre
-        WHERE d.importacion_id = ? $periodCondition AND d.$balance > 0
+        ON d.cliente_codigo = seleccion.codigo $nameCondition
+        WHERE d.importacion_id = ? AND (" . implode(' OR ', $conditions) . ")
             AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
                 WHERE ep.cliente_codigo = d.cliente_codigo
                     AND ep.documento = d.documento AND ep.estado_pago = 'Pagado')
         ORDER BY seleccion.indice, d.documento");
     $params[] = $loadId;
-    if ($start !== null) {
-        $params[] = $start;
-        if ($end !== null) {
-            $params[] = $end;
-        }
-    }
+    array_push($params, ...$filterParams);
     $statement->execute($params);
     $documents = array_fill(0, count($clients), []);
     foreach ($statement as $row) {

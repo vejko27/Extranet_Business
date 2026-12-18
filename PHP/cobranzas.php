@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'eliminar_observacion' => is_string($observationId) && ctype_digit($observationId),
         default => false,
     };
-    if (!$validAction || !is_string($section) || !in_array($section, ['pen', 'usd'], true)) {
+    if (!$validAction || !is_string($section) || !in_array($section, ['pen', 'usd', 'todos'], true)) {
         http_response_code(400);
         exit('Los datos de la observación no son válidos.');
     }
@@ -76,7 +76,9 @@ $monthValue = $legacyPeriod === 'anual' ? 'todos' : ($_GET['mes'] ?? (string) (i
 $yearValue = $_GET['anio'] ?? date('Y');
 $currency = $_GET['moneda'] ?? 'PEN';
 $clientCode = $_GET['cliente'] ?? '';
+$clientSearch = $_GET['buscar_clientes'] ?? '';
 $pageValues = [
+    'TODOS' => $_GET['pagina_clientes'] ?? '1',
     'PEN' => $_GET['pagina_clientes_pen'] ?? ($_GET['pagina_clientes'] ?? '1'),
     'USD' => $_GET['pagina_clientes_usd'] ?? ($_GET['pagina_clientes'] ?? '1'),
 ];
@@ -87,6 +89,7 @@ if (($legacyPeriod !== null && (!is_string($legacyPeriod) || !in_array($legacyPe
         && (preg_match('/\A[0-9]{4}\z/', $yearValue) !== 1 || (int) $yearValue < 2018 || (int) $yearValue > $lastYear))
     || !is_string($currency) || !in_array($currency, ['PEN', 'USD', 'TODOS'], true)
     || !is_string($clientCode) || mb_strlen($clientCode) > 100
+    || !is_string($clientSearch) || mb_strlen($clientSearch) > 100
 ) {
     http_response_code(400);
     exit('Selecciona filtros válidos.');
@@ -98,6 +101,7 @@ foreach ($pageValues as $pageValue) {
     }
 }
 $currencies = $currency === 'TODOS' ? ['PEN', 'USD'] : [$currency];
+$clientSearch = trim($clientSearch);
 $clientOptions = [];
 $dashboards = [];
 try {
@@ -117,10 +121,6 @@ try {
             $summary = resumenCobranzas($db, (int) $load['id'], $dashboardCurrency, $start, $end, '', 'todos', $selectedClient, $month);
             $clients = clientesConDeudaCobranzas($db, (int) $load['id'], $dashboardCurrency, $start, $end, $selectedClient, $month);
             $clientCount = count($clients);
-            $clientPages = max(1, (int) ceil($clientCount / 25));
-            $clientPage = min((int) $pageValues[$dashboardCurrency], $clientPages);
-            $visibleClients = array_slice($clients, ($clientPage - 1) * 25, 25);
-            $clientDocuments = documentosClientesConDeudaCobranzas($db, (int) $load['id'], $dashboardCurrency, $start, $end, $visibleClients, $month);
             $clientsByDebt = $clients;
             usort($clientsByDebt, static function (array $a, array $b): int {
                 return (float) $b['deuda'] <=> (float) $a['deuda']
@@ -130,14 +130,16 @@ try {
             $dashboards[$dashboardCurrency] = [
                 'summary' => $summary,
                 'clientCount' => $clientCount,
-                'clientPages' => $clientPages,
-                'clientPage' => $clientPage,
-                'visibleClients' => $visibleClients,
-                'clientDocuments' => $clientDocuments,
                 'topClients' => array_slice($clientsByDebt, 0, 10),
                 'positiveDocuments' => array_sum(array_column($clients, 'documentos')),
             ];
         }
+        $clients = clientesConDeudaUnificadaCobranzas($db, (int) $load['id'], $start, $end, $clientCode === '' ? null : $clientCode, $month, $clientSearch);
+        $unifiedClientCount = count($clients);
+        $clientPages = max(1, (int) ceil($unifiedClientCount / 25));
+        $clientPage = min((int) $pageValues['TODOS'], $clientPages);
+        $visibleClients = array_slice($clients, ($clientPage - 1) * 25, 25);
+        $clientDocuments = documentosClientesConDeudaCobranzas($db, (int) $load['id'], 'TODOS', $start, $end, $visibleClients, $month);
     }
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
@@ -195,10 +197,6 @@ portalStart('Cobranzas');
 <?php foreach ($dashboards as $dashboardCurrency => $dashboard):
     $summary = $dashboard['summary'];
     $clientCount = $dashboard['clientCount'];
-    $clientPages = $dashboard['clientPages'];
-    $clientPage = $dashboard['clientPage'];
-    $visibleClients = $dashboard['visibleClients'];
-    $clientDocuments = $dashboard['clientDocuments'];
     $topClients = $dashboard['topClients'];
     $positiveDocuments = $dashboard['positiveDocuments'];
     $currencyId = strtolower($dashboardCurrency);
@@ -263,13 +261,9 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
     </div>
 </section>
 <?php endforeach; ?>
-<?php foreach ($dashboards as $dashboardCurrency => $dashboard):
-    $clientCount = $dashboard['clientCount'];
-    $clientPages = $dashboard['clientPages'];
-    $clientPage = $dashboard['clientPage'];
-    $visibleClients = $dashboard['visibleClients'];
-    $clientDocuments = $dashboard['clientDocuments'];
-    $currencyId = strtolower($dashboardCurrency);
+<?php
+    $currencyId = 'todos';
+    $clientCount = $unifiedClientCount;
     $canAddObservations = puede('Cobranzas', 'crear');
     $canEditObservations = puede('Cobranzas', 'editar');
     $canDeleteObservations = puede('Cobranzas', 'eliminar');
@@ -287,12 +281,22 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
         'carga' => (int) $load['id'],
         'pagina_clientes_pen' => (int) $pageValues['PEN'],
         'pagina_clientes_usd' => (int) $pageValues['USD'],
+        'pagina_clientes' => $clientPage,
+        'buscar_clientes' => $clientSearch,
         'seccion' => $currencyId,
     ];
 ?>
 <section id="clientes-con-deuda-<?= $currencyId ?>" class="collections-panel collections-debt-list card">
-    <h2>Clientes con deuda<?= $currency === 'TODOS' ? ($dashboardCurrency === 'PEN' ? ' en soles' : ' en dólares') : '' ?> (<?= $clientCount ?>)</h2>
-    <p>Importes positivos pendientes del período seleccionado, ordenados por deuda vencida. Los documentos marcados como pagados se excluyen y los saldos a favor no se descuentan.</p>
+    <h2>Clientes con deuda en soles y dólares (<?= $clientCount ?>)</h2>
+    <p>Importes positivos pendientes del período seleccionado, en orden alfabético y unificados por cliente. Se muestran ambas monedas, independientemente del filtro de los indicadores, sin convertirlas ni sumarlas. Los documentos marcados como pagados se excluyen y los saldos a favor no se descuentan.</p>
+    <form method="get" action="#clientes-con-deuda-todos" class="contracts-search">
+        <?php foreach (['anio' => $yearValue, 'mes' => $monthValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id']] as $key => $value): ?>
+            <input type="hidden" name="<?= e($key) ?>" value="<?= e((string) $value) ?>">
+        <?php endforeach; ?>
+        <label class="sr-only" for="debt-client-search">Buscar cliente por nombre o código</label>
+        <input type="search" id="debt-client-search" name="buscar_clientes" maxlength="100" value="<?= e($clientSearch) ?>" placeholder="Buscar cliente por nombre o código / RUC">
+        <button type="submit">Buscar</button>
+    </form>
     <?php if ($visibleClients): ?>
     <p class="recurring-scroll-hint">Desliza horizontalmente para ver todas las columnas. La búsqueda de documentos abarca toda la carga, no solo el período.</p>
     <?php if ($canAddObservations): ?>
@@ -316,10 +320,9 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
                     </details>
                     <?php endif; ?>
                 </td>
-                <td><?= e(dineroCobranzas($client['vencido'], $dashboardCurrency)) ?></td>
-                <td><?= e(dineroCobranzas($client['por_vencer'], $dashboardCurrency)) ?></td>
-                <td><?= e(dineroCobranzas($client['sin_vencimiento'], $dashboardCurrency)) ?></td>
-                <td><?= e(dineroCobranzas($client['deuda'], $dashboardCurrency)) ?></td>
+                <?php foreach (['vencido', 'por_vencer', 'sin_vencimiento', 'deuda'] as $amountKey): ?>
+                <td class="statement-amounts"><span><?= e(dineroCobranzas($client[$amountKey . '_pen'], 'PEN')) ?></span><span><?= e(dineroCobranzas($client[$amountKey . '_usd'], 'USD')) ?></span></td>
+                <?php endforeach; ?>
                 <td class="collections-observations-cell">
                     <?php if ($observations): ?>
                     <details class="collections-more-documents collections-observations-list">
@@ -355,7 +358,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
                     <?php else: ?>—<?php endif; ?>
                 </td>
                 <td>
-                    <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency, 'buscar' => $client['cliente_codigo'], 'volver' => $dashboardReturn])) ?>">Buscar documentos</a>
+                    <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => 'TODOS', 'buscar' => $client['cliente_codigo'], 'volver' => $dashboardReturn])) ?>">Buscar documentos</a>
                     <br><a href="estado-cuenta.php?<?= e(http_build_query(['carga' => $load['id'], 'cliente' => $client['cliente_codigo']])) ?>">Generar estado de cuenta</a>
                     <?php if ($canAddObservations): ?><br><button type="button" class="collections-link-button" data-observation-single="<?= $currencyId ?>" data-code="<?= e($client['cliente_codigo']) ?>">Añadir observación</button><?php endif; ?>
                 </td>
@@ -404,7 +407,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
         </form>
     </dialog>
     <?php endif; ?>
-    <?php $clientQuery = ['mes' => $monthValue, 'anio' => $yearValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id'], 'pagina_clientes_pen' => (int) $pageValues['PEN'], 'pagina_clientes_usd' => (int) $pageValues['USD']]; $pageKey = 'pagina_clientes_' . $currencyId; ?>
+    <?php $clientQuery = ['mes' => $monthValue, 'anio' => $yearValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id'], 'buscar_clientes' => $clientSearch]; $pageKey = 'pagina_clientes'; ?>
     <nav class="recurring-pagination" aria-label="Páginas de clientes">
         <?php if ($clientPage > 1): ?><a href="?<?= e(http_build_query(array_merge($clientQuery, [$pageKey => $clientPage - 1]))) ?>#clientes-con-deuda-<?= $currencyId ?>">Anterior</a><?php endif; ?>
         <span>Página <?= $clientPage ?> de <?= $clientPages ?></span>
@@ -412,6 +415,5 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
     </nav>
     <?php else: ?><p class="recurring-empty">No hay clientes con deuda positiva para estos filtros.</p><?php endif; ?>
 </section>
-<?php endforeach; ?>
 <?php endif; ?>
 <?php portalEnd(); ?>

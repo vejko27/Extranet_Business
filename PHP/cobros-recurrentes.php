@@ -126,6 +126,8 @@ if (is_array($returnState)) {
     $returnPagePen = $returnState['pagina_clientes_pen'] ?? null;
     $returnPageUsd = $returnState['pagina_clientes_usd'] ?? null;
     $returnSection = $returnState['seccion'] ?? null;
+    $returnPage = $returnState['pagina_clientes'] ?? '1';
+    $returnClientSearch = $returnState['buscar_clientes'] ?? '';
     $lastDashboardYear = (int) date('Y') + 1;
     $validReturnState = is_string($returnYear)
         && ($returnYear === 'todos' || (preg_match('/\A[0-9]{4}\z/', $returnYear) === 1
@@ -137,7 +139,9 @@ if (is_array($returnState)) {
         && is_string($returnLoad) && ctype_digit($returnLoad) && (int) $returnLoad > 0
         && is_string($returnPagePen) && ctype_digit($returnPagePen) && (int) $returnPagePen >= 1 && (int) $returnPagePen <= 10000
         && is_string($returnPageUsd) && ctype_digit($returnPageUsd) && (int) $returnPageUsd >= 1 && (int) $returnPageUsd <= 10000
-        && is_string($returnSection) && in_array($returnSection, ['pen', 'usd'], true);
+        && is_string($returnPage) && ctype_digit($returnPage) && (int) $returnPage >= 1 && (int) $returnPage <= 10000
+        && is_string($returnClientSearch) && mb_strlen($returnClientSearch) <= 100
+        && is_string($returnSection) && in_array($returnSection, ['pen', 'usd', 'todos'], true);
     if ($validReturnState) {
         $returnQuery = [
             'anio' => $returnYear,
@@ -147,6 +151,8 @@ if (is_array($returnState)) {
             'carga' => (int) $returnLoad,
             'pagina_clientes_pen' => (int) $returnPagePen,
             'pagina_clientes_usd' => (int) $returnPageUsd,
+            'pagina_clientes' => (int) $returnPage,
+            'buscar_clientes' => $returnClientSearch,
             'seccion' => $returnSection,
         ];
         $returnUrl = 'cobranzas.php?' . http_build_query(array_diff_key($returnQuery, ['seccion' => true]))
