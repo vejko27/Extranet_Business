@@ -139,7 +139,6 @@ try {
         $clientPages = max(1, (int) ceil($unifiedClientCount / 25));
         $clientPage = min((int) $pageValues['TODOS'], $clientPages);
         $visibleClients = array_slice($clients, ($clientPage - 1) * 25, 25);
-        $clientDocuments = documentosClientesConDeudaCobranzas($db, (int) $load['id'], 'TODOS', $start, $end, $visibleClients, $month);
     }
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
@@ -306,20 +305,10 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
     <?php endif; ?>
     <div class="table-wrap" role="region" aria-label="Clientes con deuda" tabindex="0">
         <table class="collections-clients-table">
-            <thead><tr><?php if ($canAddObservations): ?><th class="collections-select-cell"><input type="checkbox" data-observation-all="<?= $currencyId ?>" aria-label="Seleccionar todos los clientes de la página"></th><?php endif; ?><th>Cliente / código</th><th>Documentos</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Sin vencimiento</th><th>Deuda positiva</th><th>Observaciones</th><th>Detalle</th></tr></thead>
-            <tbody><?php foreach ($visibleClients as $clientIndex => $client): $documents = $clientDocuments[$clientIndex]; $observations = $clientObservations[$client['cliente_codigo']] ?? []; ?><tr>
+            <thead><tr><?php if ($canAddObservations): ?><th class="collections-select-cell"><input type="checkbox" data-observation-all="<?= $currencyId ?>" aria-label="Seleccionar todos los clientes de la página"></th><?php endif; ?><th>Cliente / código</th><th>Vencido</th><th>No vencido (incluye hoy)</th><th>Sin vencimiento</th><th>Deuda positiva</th><th>Observaciones</th><th>Detalle</th></tr></thead>
+            <tbody><?php foreach ($visibleClients as $client): $observations = $clientObservations[$client['cliente_codigo']] ?? []; ?><tr>
                 <?php if ($canAddObservations): ?><td class="collections-select-cell"><input type="checkbox" form="observation-form-<?= $currencyId ?>" name="clientes[]" value="<?= e($client['cliente_codigo']) ?>" data-observation-client="<?= $currencyId ?>" data-name="<?= e($client['cliente_nombre']) ?>" aria-label="Seleccionar a <?= e($client['cliente_nombre']) ?>"></td><?php endif; ?>
                 <td><?= e($client['cliente_nombre']) ?><br><small><?= e($client['cliente_codigo']) ?></small></td>
-                <td>
-                    <strong><?= (int) $client['documentos'] ?></strong>
-                    <ul class="collections-document-numbers"><?php foreach (array_slice($documents, 0, 3) as $document): ?><li><?= e($document) ?></li><?php endforeach; ?></ul>
-                    <?php if (count($documents) > 3): ?>
-                    <details class="collections-more-documents">
-                        <summary>Ver <?= count($documents) - 3 ?> más</summary>
-                        <ul class="collections-document-numbers"><?php foreach (array_slice($documents, 3) as $document): ?><li><?= e($document) ?></li><?php endforeach; ?></ul>
-                    </details>
-                    <?php endif; ?>
-                </td>
                 <?php foreach (['vencido', 'por_vencer', 'sin_vencimiento', 'deuda'] as $amountKey): ?>
                 <td class="statement-amounts"><span><?= e(dineroCobranzas($client[$amountKey . '_pen'], 'PEN')) ?></span><span><?= e(dineroCobranzas($client[$amountKey . '_usd'], 'USD')) ?></span></td>
                 <?php endforeach; ?>
