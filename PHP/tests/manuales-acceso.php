@@ -12,6 +12,8 @@ $cases = [
     ['comercial', true, false, true, ['comercial' => 'Comercial', 'operaciones' => 'Operaciones']],
     ['operaciones', true, false, true, ['operaciones' => 'Operaciones']],
     ['comercial', true, false, false, ['comercial' => 'Comercial']],
+    ['tesoreria', true, false, false, ['tesoreria' => 'Tesorería']],
+    ['tesoreria', false, false, false, []],
     ['comercial', true, true, true, $areas],
 ];
 
