@@ -7,6 +7,7 @@
 !/PHP/tests/cobranzas-pagos.php
 !/PHP/tests/sesiones-monitoreo.php
 !/PHP/tests/clientes-permisos.php
+!/PHP/tests/manuales-acceso.php
 !/SQL/
 /SQL/*
 !/SQL/2026-12-10_15-29_facturacion.sql
@@ -14,3 +15,4 @@
 !/SQL/2026-12-16_16-33_documentos_no_vence.sql
 !/SQL/2026-12-16_16-47_historial_ingresos.sql
 !/SQL/2026-12-18_12-11_modulo_operativos.sql
+!/SQL/2026-12-18_12-20_manuales_supervisor_operaciones.sql

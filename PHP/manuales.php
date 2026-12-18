@@ -5,13 +5,18 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/areas.php';
 require __DIR__ . '/manuales-pdf.php';
-exigirPermiso('Manuales y procedimientos', 'ver');
+require_once __DIR__ . '/manuales-acceso.php';
 
-$canAccessAllAreas = puede('Manuales de todas las áreas', 'ver');
-$canCreate = puede('Manuales y procedimientos', 'crear');
-$canEdit = puede('Manuales y procedimientos', 'editar');
-$canDelete = puede('Manuales y procedimientos', 'eliminar');
-$canDownload = $canCreate || $canEdit || $canDelete;
+$canViewGeneral = puede('Manuales y procedimientos', 'ver');
+$canViewOperations = puede('Manuales de Operaciones', 'ver');
+if (!$canViewGeneral && !$canViewOperations) {
+    http_response_code(403);
+    exit('Acceso denegado.');
+}
+$canAccessAllAreas = $canViewGeneral && puede('Manuales de todas las áreas', 'ver');
+$canCreate = $canViewGeneral && puede('Manuales y procedimientos', 'crear');
+$canEdit = $canViewGeneral && puede('Manuales y procedimientos', 'editar');
+$canDelete = $canViewGeneral && puede('Manuales y procedimientos', 'eliminar');
 $isManagement = ($administrarManuales ?? false) === true;
 if (($isManagement && !$canCreate && !$canEdit && !$canDelete)
     || (!$isManagement && ($_SERVER['REQUEST_METHOD'] === 'POST' || isset($_GET['editar'])))
@@ -42,13 +47,18 @@ try {
     $statement = $db->prepare('SELECT area FROM usuarios WHERE id = ?');
     $statement->execute([(int) $_SESSION['id_usuario']]);
     $userArea = $statement->fetchColumn();
-    $availableAreas = $canAccessAllAreas ? $areas : (isset($areas[$userArea]) ? [$userArea => $areas[$userArea]] : []);
+    $userArea = is_string($userArea) ? $userArea : '';
+    $managementAreas = areasManualesPermitidas($areas, $userArea, $canViewGeneral, $canAccessAllAreas, false);
+    $availableAreas = $isManagement
+        ? $managementAreas
+        : areasManualesPermitidas($areas, $userArea, $canViewGeneral, $canAccessAllAreas, $canViewOperations);
     $requestedArea = manualString($_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET, 'area');
     if ($requestedArea !== '' && !isset($availableAreas[$requestedArea])) {
         http_response_code(403);
         exit('No tienes acceso a esta área.');
     }
     $selectedArea = $requestedArea !== '' ? $requestedArea : (array_key_first($availableAreas) ?? '');
+    $canDownload = ($canCreate || $canEdit || $canDelete) && isset($managementAreas[$selectedArea]);
 
     if (isset($_GET['mostrar']) || (isset($_GET['descargar']) && !$canDownload)) {
         http_response_code(403);
@@ -239,7 +249,7 @@ portalStart($pageTitle);
 <?php elseif ($selectedArea === ''): ?>
     <p class="notice">No tienes un área asignada. Solicítala al administrador para consultar manuales.</p>
 <?php else: ?>
-<?php if ($isManagement || $canAccessAllAreas): ?>
+<?php if ($isManagement || count($availableAreas) > 1): ?>
 <section class="card clients-card manuals-card">
     <form method="get" class="permissions-role-form">
         <label>Áreas

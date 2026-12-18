@@ -37,26 +37,30 @@ function portalStart(string $title): void
     $canViewPayslips = puede('Entrega de boletas', 'ver');
     $canViewCollections = puede('Cobranzas', 'ver');
     $canViewPdfReader = puede('Lector de PDFs sin Nombre', 'ver');
-    $canViewManuals = puede('Manuales y procedimientos', 'ver');
-    $canManageManuals = $canViewManuals && (puede('Manuales y procedimientos', 'crear')
+    $canViewGeneralManuals = puede('Manuales y procedimientos', 'ver');
+    $canViewOperationManuals = puede('Manuales de Operaciones', 'ver');
+    $canViewManuals = $canViewGeneralManuals || $canViewOperationManuals;
+    $canManageManuals = $canViewGeneralManuals && (puede('Manuales y procedimientos', 'crear')
         || puede('Manuales y procedimientos', 'editar') || puede('Manuales y procedimientos', 'eliminar'));
-    $canAccessAllManualAreas = $canViewManuals && puede('Manuales de todas las áreas', 'ver');
+    $canAccessAllManualAreas = $canViewGeneralManuals && puede('Manuales de todas las áreas', 'ver');
     $isAdmin = (int) $_SESSION['rol_id'] === 1;
     $sidebarManuals = [];
     if ($canViewManuals) {
         require __DIR__ . '/areas.php';
+        require_once __DIR__ . '/manuales-acceso.php';
         try {
-            if ($canAccessAllManualAreas) {
-                $sidebarManuals = $db->query('SELECT id, titulo, area FROM manuales ORDER BY titulo, id')->fetchAll();
-            } else {
-                $statement = $db->prepare('SELECT area FROM usuarios WHERE id = ?');
-                $statement->execute([(int) $_SESSION['id_usuario']]);
-                $userArea = $statement->fetchColumn();
-                if (is_string($userArea) && isset($areas[$userArea])) {
-                    $statement = $db->prepare('SELECT id, titulo, area FROM manuales WHERE area = ? ORDER BY titulo, id');
-                    $statement->execute([$userArea]);
-                    $sidebarManuals = $statement->fetchAll();
-                }
+            $statement = $db->prepare('SELECT area FROM usuarios WHERE id = ?');
+            $statement->execute([(int) $_SESSION['id_usuario']]);
+            $userArea = $statement->fetchColumn();
+            $sidebarAreas = areasManualesPermitidas(
+                $areas, is_string($userArea) ? $userArea : '',
+                $canViewGeneralManuals, $canAccessAllManualAreas, $canViewOperationManuals
+            );
+            if ($sidebarAreas) {
+                $placeholders = implode(', ', array_fill(0, count($sidebarAreas), '?'));
+                $statement = $db->prepare("SELECT id, titulo, area FROM manuales WHERE area IN ($placeholders) ORDER BY titulo, id");
+                $statement->execute(array_keys($sidebarAreas));
+                $sidebarManuals = $statement->fetchAll();
             }
         } catch (PDOException $exception) {
             error_log('Smart Business menú de manuales: ' . $exception->getMessage());
@@ -156,7 +160,7 @@ function portalStart(string $title): void
                     <div class="sidebar-submenu">
                         <?php foreach ($sidebarManuals as $sidebarManual): ?>
                             <?php
-                            $sidebarLabel = $canAccessAllManualAreas && isset($areas[$sidebarManual['area']])
+                            $sidebarLabel = count($sidebarAreas) > 1 && isset($areas[$sidebarManual['area']])
                                 ? $sidebarManual['titulo'] . ' (' . $areas[$sidebarManual['area']] . ')'
                                 : $sidebarManual['titulo'];
                             $sidebarUrl = 'manuales.php?area=' . rawurlencode($sidebarManual['area'])
