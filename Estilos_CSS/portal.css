@@ -216,6 +216,7 @@ th { color: #536a73; }
 .contracts-summary-vencido { color: #991b1b; background: #fecaca; }
 .contracts-summary-pendiente { color: #334155; background: #e2e8f0; }
 .contracts-summary-sin-contrato { color: #991b1b; background: #fee2e2; }
+.contracts-summary-list .contracts-summary-vencido { background: #fee2e2; }
 .contracts-search, .contracts-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .contracts-search input:not([type=hidden]) { min-width: 0; flex: 1 1 220px; margin: 0; }
 .contracts-actions { margin-top: 12px; }
@@ -229,6 +230,7 @@ th { color: #536a73; }
 .contracts-table-colored .contracts-row-por-vencer { background: #fef9c3; }
 .contracts-table-colored .contracts-row-vencido { background: #fee2e2; }
 .contracts-table-colored .contracts-row-sin-contrato { background: #fef2f2; }
+.contracts-list-table.contracts-table-colored .contracts-row-vencido { background: #fef2f2; }
 .contracts-table-colored .contracts-row-pendiente,
 .contracts-table-colored .contracts-row-no-recibido, .contracts-table-colored .contracts-row-no-vence { background: #f1f5f9; }
 .documents-person { margin-top: 16px; }

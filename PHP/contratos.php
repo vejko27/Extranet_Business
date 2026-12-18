@@ -137,7 +137,7 @@ portalStart('Contratos');
         <?php if ($counts['sin-contrato']): ?><p>Esta persona no tiene contratos registrados.</p><?php endif; ?>
     </section>
 <?php else: ?>
-    <div class="contracts-summary" aria-label="Resumen de vencimientos">
+    <div class="contracts-summary contracts-summary-list" aria-label="Resumen de vencimientos">
         <div class="contracts-summary-title">Estados</div>
         <div class="contracts-summary-vigente"><strong>7 o más días</strong><span>Vigente · <?= $counts['vigente'] ?></span></div>
         <div class="contracts-summary-por-vencer"><strong>1 a 6 días</strong><span>Por vencer · <?= $counts['por-vencer'] ?></span></div>
@@ -180,7 +180,7 @@ portalStart('Contratos');
         </div>
         <p class="muted">Mostrando <?= count($contracts) ?> registro(s): el último contrato de la ficha por persona. Estados calculados según la fecha de vencimiento; las fichas inactivas o archivadas se indican junto al nombre.</p>
         <div class="table-wrap">
-        <table class="users-table contracts-table<?= $color === '1' ? ' contracts-table-colored' : '' ?>">
+        <table class="users-table contracts-table contracts-list-table<?= $color === '1' ? ' contracts-table-colored' : '' ?>">
             <thead><tr><th>Trabajador</th><th>Documento</th><th>Tipo de contrato</th><th>Fecha de inicio</th><th>Fecha de vencimiento</th><th>Días disponibles</th><th>Estado</th></tr></thead>
             <tbody>
             <?php foreach ($contracts as $contract): $person = $contract['person']; $fields = $contract['fields']; ?>
