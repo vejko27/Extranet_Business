@@ -24,7 +24,7 @@ $id = $idValue === '' ? 0 : (int) $idValue;
 $search = trim($searchValue);
 $contractFields = $personalRepeats['contratos'][2];
 $today = new DateTimeImmutable('today');
-$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0, 'sin-contrato' => 0];
+$counts = ['vigente' => 0, 'por-vencer' => 0, 'vencido' => 0, 'pendiente' => 0, 'no-vence' => 0, 'sin-contrato' => 0];
 
 try {
     $people = $db->query(
@@ -76,7 +76,7 @@ try {
             }
         }
         $item = end($items);
-        [$status, $label, $days] = estadoVencimiento($item['fin'], $today);
+        [$status, $label, $days] = estadoVencimientoContrato($item['tipo'], $item['fin'], $today);
         $counts[$status]++;
         $contracts[] = ['person' => $person, 'fields' => $item, 'status' => $status, 'label' => $label, 'days' => $days];
     }
@@ -143,6 +143,7 @@ portalStart('Contratos');
         <div class="contracts-summary-por-vencer"><strong>1 a 6 días</strong><span>Por vencer · <?= $counts['por-vencer'] ?></span></div>
         <div class="contracts-summary-vencido"><strong>0 o menos días</strong><span>Vencido · <?= $counts['vencido'] ?></span></div>
         <div class="contracts-summary-pendiente"><strong>Fecha pendiente</strong><span>Sin fecha de fin · <?= $counts['pendiente'] ?></span></div>
+        <div class="contracts-summary-pendiente"><strong>No vence</strong><span>Contratos indeterminados · <?= $counts['no-vence'] ?></span></div>
         <div class="contracts-summary-sin-contrato"><strong>Sin contrato</strong><span><?= $counts['sin-contrato'] ?> persona(s)</span></div>
     </div>
     <section class="card clients-card contracts-card">

@@ -19,3 +19,11 @@ function estadoVencimiento(string $end, DateTimeImmutable $today): array
     }
     return ['vigente', 'Vigente', $days];
 }
+
+function estadoVencimientoContrato(string $type, string $end, DateTimeImmutable $today): array
+{
+    if ($type === '01 - a Plazo Indeterminado' && $end === '') {
+        return ['no-vence', 'No vence', null];
+    }
+    return estadoVencimiento($end, $today);
+}
