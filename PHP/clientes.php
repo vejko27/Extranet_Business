@@ -3,12 +3,16 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/layout.php';
-exigirPermiso('Clientes', 'ver');
 require __DIR__ . '/clientes-comunes.php';
 
-$canCreate = puede('Clientes', 'crear');
-$canEdit = puede('Clientes', 'editar');
-$canArchive = puede('Clientes', 'eliminar');
+$permissions = permisosClientes();
+if (!$permissions['ver']) {
+    http_response_code(403);
+    exit('Acceso denegado.');
+}
+$canCreate = $permissions['crear'];
+$canEdit = $permissions['editar'];
+$canArchive = $permissions['eliminar'];
 $values = [
     'razon_social' => '', 'ruc' => '', 'tipo' => '', 'certificado' => '',
     'acuerdo_seguridad' => '', 'ddjj' => '', 'estado' => '', 'motivo_pendiente' => '',
@@ -173,7 +177,7 @@ portalStart('Clientes');
     <?php portalBrand(); ?>
     <div>
         <h1>Listado de clientes Smart Business</h1>
-        <p>Consulta y administra los clientes del área comercial.</p>
+        <p><?= $canCreate || $canEdit || $canArchive ? 'Consulta y administra' : 'Consulta' ?> los clientes del área comercial.</p>
     </div>
 </div>
 <?php if ($notice !== ''): ?><p class="notice" role="status"><?= e($notice) ?></p><?php endif; ?>

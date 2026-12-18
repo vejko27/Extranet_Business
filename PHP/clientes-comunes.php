@@ -12,6 +12,17 @@ $pendingReasons = [
     'Falta contacto' => 'Falta contacto',
 ];
 
+function permisosClientes(): array
+{
+    $comercial = puede('Clientes', 'ver');
+    return [
+        'ver' => $comercial || puede('Operativos', 'ver'),
+        'crear' => $comercial && puede('Clientes', 'crear'),
+        'editar' => $comercial && puede('Clientes', 'editar'),
+        'eliminar' => $comercial && puede('Clientes', 'eliminar'),
+    ];
+}
+
 function clientDuplicate(PDO $db, array $values, ?array $editing): ?array
 {
     $checkName = !$editing || $values['razon_social'] !== $editing['razon_social'];

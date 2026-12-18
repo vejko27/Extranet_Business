@@ -6,7 +6,7 @@ require __DIR__ . '/layout.php';
 
 $canViewUsers = puede('Usuarios y roles', 'ver');
 $canCreateUsers = $canViewUsers && puede('Usuarios y roles', 'crear');
-$canViewClients = puede('Clientes', 'ver');
+$canViewClients = puede('Clientes', 'ver') || puede('Operativos', 'ver');
 $canViewBasc = puede('BASC Comercial', 'ver');
 $canViewManuals = puede('Manuales y procedimientos', 'ver');
 $canViewPersonal = puede('Recursos Humanos', 'ver');

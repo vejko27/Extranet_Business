@@ -30,6 +30,7 @@ function portalStart(string $title): void
     $canViewUsers = puede('Usuarios y roles', 'ver');
     $canCreateUsers = $canViewUsers && puede('Usuarios y roles', 'crear');
     $canViewClients = puede('Clientes', 'ver');
+    $canViewOperativos = puede('Operativos', 'ver');
     $canViewBasc = puede('BASC Comercial', 'ver');
     $canViewPersonal = puede('Recursos Humanos', 'ver');
     $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 'ver');
@@ -99,6 +100,18 @@ function portalStart(string $title): void
                     <summary class="sidebar-link sidebar-group-heading" aria-label="Área Comercial">
                         <span class="sidebar-icon" aria-hidden="true">A</span>
                         <span class="sidebar-label">Área Comercial</span>
+                        <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="sidebar-submenu">
+                        <?php sidebarLink('clientes.php', 'Control de clientes homologados', 'C', $page === 'clientes.php'); ?>
+                    </div>
+                </details>
+            <?php endif; ?>
+            <?php if ($canViewOperativos): ?>
+                <details class="sidebar-group"<?= $page === 'clientes.php' ? ' open' : '' ?>>
+                    <summary class="sidebar-link sidebar-group-heading" aria-label="Operativos">
+                        <span class="sidebar-icon" aria-hidden="true">O</span>
+                        <span class="sidebar-label">Operativos</span>
                         <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
                     </summary>
                     <div class="sidebar-submenu">

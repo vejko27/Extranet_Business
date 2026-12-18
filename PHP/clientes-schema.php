@@ -58,5 +58,5 @@ function instalarEsquemaClientes(PDO $db): void
         "INSERT INTO basc_documento (id, codigo, version, fecha) VALUES (1, 'SBC.R.043', '002', '2026-11-11')
          ON DUPLICATE KEY UPDATE id = id"
     );
-    $db->exec("INSERT INTO modulos (nombre) VALUES ('Clientes'), ('BASC Comercial'), ('BASC Documento') ON DUPLICATE KEY UPDATE id = id");
+    $db->exec("INSERT INTO modulos (nombre) VALUES ('Clientes'), ('Operativos'), ('BASC Comercial'), ('BASC Documento') ON DUPLICATE KEY UPDATE id = id");
 }
