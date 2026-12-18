@@ -46,7 +46,7 @@ function assertCobranzas(bool $condition, string $message): void
 
 $summary = resumenCobranzas($db, 1, 'PEN');
 assertCobranzas((float) $summary['cargos'] === 100.0, 'Los cargos originales no descontaron el documento pagado.');
-assertCobranzas((float) $summary['saldo_neto'] === 90.0, 'El saldo total no descontó el saldo del documento pagado.');
+assertCobranzas((float) $summary['saldo_neto'] === 100.0, 'El saldo positivo incluyó pagos o descontó saldos a favor.');
 assertCobranzas((float) $summary['deuda'] === 100.0, 'El total de deuda no refleja los documentos pendientes.');
 
 $clients = clientesConDeudaCobranzas($db, 1, 'PEN', null, null);
@@ -57,13 +57,13 @@ assertCobranzas(documentosClientesConDeudaCobranzas($db, 1, 'PEN', null, null, $
 $db->exec("INSERT INTO cobranzas_estados_pago VALUES ('CLI-1', 'DOC-1', 'Pagado')");
 $summary = resumenCobranzas($db, 1, 'PEN');
 assertCobranzas((float) $summary['cargos'] === 0.0, 'Los cargos originales no llegaron a cero al marcar todos los documentos como pagados.');
-assertCobranzas((float) $summary['saldo_neto'] === -10.0, 'El saldo total no restó los saldos de todos los documentos pagados.');
+assertCobranzas((float) $summary['saldo_neto'] === 0.0, 'El saldo positivo no llegó a cero al pagar todos los documentos.');
 assertCobranzas(clientesConDeudaCobranzas($db, 1, 'PEN', null, null) === [], 'Se mostraron clientes sin documentos pendientes.');
 
 $db->exec("UPDATE cobranzas_estados_pago SET estado_pago = 'Pendiente' WHERE documento = 'DOC-1'");
 $summary = resumenCobranzas($db, 1, 'PEN');
 assertCobranzas((float) $summary['cargos'] === 100.0, 'Los cargos originales no se restauraron al desmarcar el pago.');
-assertCobranzas((float) $summary['saldo_neto'] === 90.0, 'El saldo total no se restauró al desmarcar el pago.');
+assertCobranzas((float) $summary['saldo_neto'] === 100.0, 'El saldo positivo no se restauró al desmarcar el pago.');
 
 $db->exec("INSERT INTO cobranzas_documentos VALUES
     (2, 'Z-1', 'Zulu', 'USD-1', '', CURDATE(), CURDATE(), 0, 0, 0, 50, 0, 50),
@@ -75,6 +75,17 @@ $db->exec("INSERT INTO cobranzas_documentos VALUES
     (2, 'A-1', 'Águila', 'PAGADO-1', '', CURDATE(), NULL, 500, 0, 500, 500, 0, 500),
     (2, 'SIN-DEUDA', 'Sin deuda', 'NC-3', '', CURDATE(), NULL, 0, 10, -10, 0, 0, 0)");
 $db->exec("INSERT INTO cobranzas_estados_pago VALUES ('A-1', 'PAGADO-1', 'Pagado')");
+assertCobranzas((float) resumenCobranzas($db, 2, 'PEN')['saldo_neto'] === 160.0
+    && (float) resumenCobranzas($db, 2, 'USD')['saldo_neto'] === 90.0,
+    'El saldo positivo no excluyó pagos y saldos a favor por moneda.');
+foreach (['PEN' => ['PEN-1', 'PEN-2', 'AMBAS-1'], 'USD' => ['USD-1', 'USD-2', 'AMBAS-1']] as $currency => $expected) {
+    [$where, $params] = filtrosDetalleCobranzas(2, $currency, null, null, '', 'todos', 'saldo_neto');
+    $detail = $db->prepare("SELECT documento FROM cobranzas_documentos WHERE $where ORDER BY documento");
+    $detail->execute($params);
+    $actual = $detail->fetchAll(PDO::FETCH_COLUMN);
+    sort($expected);
+    assertCobranzas($actual === $expected, 'El detalle del saldo positivo incluyó pagos o saldos no positivos en ' . $currency . '.');
+}
 $clients = clientesConDeudaUnificadaCobranzas($db, 2, null, null);
 assertCobranzas(array_column($clients, 'cliente_codigo') === ['A-1', 'B-1', 'Z-1'], 'El listado unificado no está ordenado alfabéticamente o repite clientes.');
 $aguila = $clients[0];

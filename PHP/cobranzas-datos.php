@@ -47,7 +47,7 @@ function etiquetasResumenCobranzas(): array
     return [
         'cargos' => 'Cargos originales (sin descontar abonos)',
         'abonos' => 'Abonos totales',
-        'saldo_neto' => 'Saldo total (menos pagos marcados)',
+        'saldo_neto' => 'Saldo positivo (sin pagos marcados)',
         'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
         'por_vencer' => 'Deudas por vencer (incluye hoy)',
         'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
@@ -388,7 +388,9 @@ function filtrosDetalleCobranzas(int $loadId, string $currency, ?string $start, 
     $conditions = [
         'cargos' => "cargo_$suffix <> 0",
         'abonos' => "abono_$suffix <> 0",
-        'saldo_neto' => "$balance <> 0",
+        'saldo_neto' => "$balance > 0 AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
+            WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
+                AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = 'Pagado')",
         'vencido' => "$balance > 0 AND vencimiento_documento < CURDATE()",
         'por_vencer' => "$balance > 0 AND vencimiento_documento >= CURDATE()",
         'sin_vencimiento' => "$balance > 0 AND vencimiento_documento IS NULL",
@@ -410,7 +412,7 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     $sql = "SELECT COUNT(*) AS documentos,
         COALESCE(SUM($charge), 0) - COALESCE(SUM(CASE WHEN $balance > 0 AND $isPaid THEN $balance ELSE 0 END), 0) AS cargos,
         COALESCE(SUM($credit), 0) AS abonos,
-        COALESCE(SUM($balance), 0) - COALESCE(SUM(CASE WHEN $balance > 0 AND $isPaid THEN $balance ELSE 0 END), 0) AS saldo_neto,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid THEN $balance ELSE 0 END), 0) AS saldo_neto,
         COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid THEN $balance ELSE 0 END), 0) AS deuda,
         COALESCE(SUM(CASE WHEN $balance < 0 THEN -$balance ELSE 0 END), 0) AS favor,
         COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento IS NULL THEN $balance ELSE 0 END), 0) AS sin_vencimiento,

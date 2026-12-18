@@ -288,7 +288,7 @@ portalStart('Clientes por Cobrar');
 </form>
 <p class="collections-notice">Año: deudas por vencimiento de la columna D o por emisión si falta; saldos a favor y documentos sin saldo por emisión.</p>
 <p class="collections-notice">Resumen de los documentos que coinciden con la carga, moneda, año, búsqueda y estado seleccionados; incluye todas las páginas.<?php if ($allCurrencies): ?> Los importes en soles y dólares se resumen por separado.<?php endif; ?></p>
-<p class="collections-notice"><strong>Cómo leer el resumen:</strong> los cargos originales y el saldo total restan el saldo positivo de los documentos marcados como pagados. Los cargos no descuentan los abonos del reporte; los abonos totales se mantienen como aparecen en el Excel. Las tarjetas de vencimiento excluyen los documentos marcados como pagados.</p>
+<p class="collections-notice"><strong>Cómo leer el resumen:</strong> el saldo positivo suma solo los saldos mayores que cero de documentos no marcados como pagados, sin descontar saldos a favor. Los cargos originales restan el saldo positivo de los documentos marcados como pagados y no descuentan los abonos del reporte; los abonos totales se mantienen como aparecen en el Excel. Las tarjetas de vencimiento excluyen los documentos marcados como pagados.</p>
 <?php
 $baseQuery = ['carga' => $load['id'], 'moneda' => $currency, 'anio' => $year, 'buscar' => $search, 'estado' => $state];
 if ($returnQuery !== null) {
