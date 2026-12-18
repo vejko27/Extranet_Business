@@ -408,6 +408,11 @@ th { color: #536a73; }
 .statement-table tfoot td { text-align: right; }
 .statement-print-only { display: none; }
 .statement-overdue-row td { background: #fff3f2; font-weight: 700; }
+.statement-due-status { display: inline-block; padding: 4px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.3; }
+.statement-due-vencido { color: #991b1b; background: #fee2e2; }
+.statement-due-hoy { color: #92400e; background: #fef3c7; }
+.statement-due-proximo { color: #075b70; background: #e0f2f5; }
+.statement-due-sin-fecha { color: #536a73; background: #f1f5f9; }
 .statement-amounts { min-width: 130px; white-space: nowrap; }
 .statement-amounts span, .statement-amounts strong { display: block; }
 .statement-amounts strong { margin-top: 2px; color: #203d48; }
@@ -499,6 +504,7 @@ th { color: #536a73; }
     .statement-table th:nth-child(4) { width: 15%; }
     .statement-table th:nth-child(5), .statement-table th:nth-child(6) { width: 19%; }
     .statement-table th:nth-child(7) { width: 11%; }
+    .statement-due-status { padding: 0; background: transparent; font-size: 9px; }
     .statement-table .statement-amounts { min-width: 0; white-space: normal; }
     .statement-table thead { display: table-header-group; }
     .statement-payments-table { width: 100%; table-layout: fixed; }

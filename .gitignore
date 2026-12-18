@@ -5,6 +5,7 @@
 !/PHP/tests/
 /PHP/tests/*
 !/PHP/tests/cobranzas-pagos.php
+!/PHP/tests/estado-cuenta-vencimiento.php
 !/PHP/tests/sesiones-monitoreo.php
 !/PHP/tests/clientes-permisos.php
 !/PHP/tests/manuales-acceso.php

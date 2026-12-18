@@ -42,10 +42,8 @@ try {
     $documentsStatement = $db->prepare("SELECT d.emision, d.vencimiento_documento, d.documento, d.orden, d.referencia,
         d.cargo_pen, d.abono_pen, d.saldo_pen, d.cargo_usd, d.abono_usd, d.saldo_usd,
         CASE WHEN d.vencimiento_documento < CURDATE() AND (d.saldo_pen > 0 OR d.saldo_usd > 0) THEN 1 ELSE 0 END AS esta_vencido,
-        COALESCE(ep.estado_pago, 'Pendiente') AS estado_pago
+        DATEDIFF(d.vencimiento_documento, CURDATE()) AS dias_vencimiento
         FROM cobranzas_documentos d
-        LEFT JOIN cobranzas_estados_pago ep
-            ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
         WHERE d.importacion_id = ? AND d.cliente_codigo = ?
         ORDER BY esta_vencido DESC,
             CASE WHEN d.vencimiento_documento < CURDATE() AND (d.saldo_pen > 0 OR d.saldo_usd > 0) THEN d.vencimiento_documento END,
@@ -110,7 +108,7 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
         <?php endforeach; ?>
     </section>
 
-    <p class="statement-note">Los importes corresponden a la carga seleccionada. El estado de pago es un registro de seguimiento y no modifica los saldos importados. Los saldos en soles y dólares se muestran por separado y no se convierten ni se compensan entre sí.</p>
+    <p class="statement-note">Los importes corresponden a la carga seleccionada. El estado de pago es un registro de seguimiento y no modifica los saldos importados. Los saldos en soles y dólares se muestran por separado y no se convierten ni se compensan entre sí. Los días se calculan respecto de la fecha actual e indican el vencimiento del documento, no su estado de pago.</p>
 
     <section class="statement-movements" aria-labelledby="statement-movements-title">
         <h2 id="statement-movements-title">Detalle de documentos</h2>
@@ -124,11 +122,13 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
                         <th>Referencia</th>
                         <th>Soles<br><small>Cargo / abono / saldo</small></th>
                         <th>Dólares<br><small>Cargo / abono / saldo</small></th>
-                        <th>Pago</th>
+                        <th>Días de vencimiento</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($documents as $document): ?>
+                    <?php foreach ($documents as $document):
+                        $dueStatus = estadoVencimientoCobranzas($document['dias_vencimiento'] === null ? null : (int) $document['dias_vencimiento']);
+                    ?>
                     <tr<?= (int) $document['esta_vencido'] === 1 ? ' class="statement-overdue-row"' : '' ?>>
                         <td><?= e($formatDate($document['emision'])) ?></td>
                         <td><?= e($formatDate($document['vencimiento_documento'])) ?><?php if ((int) $document['esta_vencido'] === 1): ?><br><strong class="statement-overdue-label">VENCIDO</strong><?php endif; ?></td>
@@ -144,7 +144,7 @@ portalStart('Estado de cuenta de ' . $summary['cliente_nombre']);
                             <span>A: <?= e(dineroCobranzas($document['abono_usd'], 'USD')) ?></span>
                             <strong>S: <?= e(dineroCobranzas($document['saldo_usd'], 'USD')) ?></strong>
                         </td>
-                        <td><?= e($document['estado_pago']) ?></td>
+                        <td><span class="statement-due-status statement-due-<?= e($dueStatus['clase']) ?>"><?= e($dueStatus['texto']) ?></span></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>

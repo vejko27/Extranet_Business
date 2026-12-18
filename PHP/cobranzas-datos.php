@@ -27,6 +27,21 @@ function dineroCobranzas(mixed $value, string $currency): string
     return ($currency === 'PEN' ? 'S/ ' : 'US$ ') . number_format((float) $value, 2, '.', ',');
 }
 
+function estadoVencimientoCobranzas(?int $days): array
+{
+    if ($days === null) {
+        return ['texto' => 'Sin fecha', 'clase' => 'sin-fecha'];
+    }
+    if ($days === 0) {
+        return ['texto' => 'Vence hoy', 'clase' => 'hoy'];
+    }
+    $count = abs($days);
+    $unit = $count === 1 ? 'día' : 'días';
+    return $days < 0
+        ? ['texto' => "Venció hace $count $unit", 'clase' => 'vencido']
+        : ['texto' => "Vence en $count $unit", 'clase' => 'proximo'];
+}
+
 function etiquetasResumenCobranzas(): array
 {
     return [
