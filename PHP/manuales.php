@@ -293,17 +293,47 @@ portalStart($pageTitle);
             <tr>
                 <td data-label="Título"><?= e($manual['titulo']) ?></td>
                 <td data-label="Descripción"><?= e($manual['descripcion']) ?></td>
-                <td data-label="Acciones"><div class="actions">
-                    <a class="button button-secondary" href="manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;ver=<?= (int) $manual['id'] ?>">Ver PDF</a>
-                    <?php if ($canDownload): ?><a class="button" href="manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;descargar=<?= (int) $manual['id'] ?>">Descargar PDF</a><?php endif; ?>
-                    <?php if ($isManagement && $canEdit): ?><a class="button button-secondary" href="administrar-manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;editar=<?= (int) $manual['id'] ?>">Editar</a><?php endif; ?>
+                <td data-label="Acciones"><div class="actions manual-row-actions">
+                    <a class="icon-action icon-action-view"
+                        href="manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;ver=<?= (int) $manual['id'] ?>"
+                        title="Ver PDF / View PDF" aria-label="Ver PDF / View PDF">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                            <circle cx="12" cy="12" r="2.8"></circle>
+                        </svg>
+                    </a>
+                    <?php if ($canDownload): ?>
+                    <a class="icon-action icon-action-download"
+                        href="manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;descargar=<?= (int) $manual['id'] ?>"
+                        title="Descargar PDF / Download PDF" aria-label="Descargar PDF / Download PDF">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"></path>
+                        </svg>
+                    </a>
+                    <?php endif; ?>
+                    <?php if ($isManagement && $canEdit): ?>
+                    <a class="icon-action icon-action-view"
+                        href="administrar-manuales.php?area=<?= e(rawurlencode($selectedArea)) ?>&amp;editar=<?= (int) $manual['id'] ?>"
+                        title="Editar / Edit" aria-label="Editar manual / Edit manual">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"></path>
+                            <path d="m13.5 7.5 3 3"></path>
+                        </svg>
+                    </a>
+                    <?php endif; ?>
                     <?php if ($isManagement && $canDelete): ?>
                     <form method="post" class="inline">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                         <input type="hidden" name="accion" value="eliminar">
                         <input type="hidden" name="area" value="<?= e($selectedArea) ?>">
                         <input type="hidden" name="id" value="<?= (int) $manual['id'] ?>">
-                        <button class="clients-button-archive" type="submit" onclick="return confirm('¿Eliminar este manual?')">Eliminar</button>
+                        <button class="icon-action icon-action-delete" type="submit"
+                            title="Eliminar / Delete" aria-label="Eliminar manual / Delete manual"
+                            onclick="return confirm('¿Eliminar este manual? / Delete this manual?')">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path>
+                            </svg>
+                        </button>
                     </form>
                     <?php endif; ?>
                 </div></td>

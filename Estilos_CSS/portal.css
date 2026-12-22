@@ -155,6 +155,8 @@ th { color: #536a73; }
 .certification-actions form { display: inline-flex; flex: 0 0 auto; margin: 0; }
 .client-row-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
 .client-row-actions form { display: inline-flex; flex: 0 0 auto; margin: 0; }
+.manual-row-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
+.manual-row-actions form { display: inline-flex; flex: 0 0 auto; margin: 0; }
 .manuals-form label { display: block; margin-top: 14px; }
 .manuals-form input[type=file] { height: auto; padding: 10px; }
 .manuals-view-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 16px; }
