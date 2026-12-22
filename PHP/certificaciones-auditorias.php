@@ -168,7 +168,7 @@ try {
                 c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
          FROM certificaciones_auditorias c
          JOIN usuarios u ON u.id = c.usuario_id
-         ORDER BY c.creado_en DESC, c.id DESC'
+         ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
 } catch (InvalidArgumentException $exception) {
     $error = $exception->getMessage();
@@ -177,7 +177,7 @@ try {
                 c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
          FROM certificaciones_auditorias c
          JOIN usuarios u ON u.id = c.usuario_id
-         ORDER BY c.creado_en DESC, c.id DESC'
+         ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
 } catch (PDOException | RuntimeException $exception) {
     error_log('Smart Business certificaciones y auditorías: ' . $exception->getMessage());
