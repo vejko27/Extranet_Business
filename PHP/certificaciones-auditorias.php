@@ -16,6 +16,7 @@ $values = [
     'tipo' => 'certificacion',
     'entidad' => '',
     'fecha_documento' => '',
+    'fecha_vencimiento' => '',
     'descripcion' => '',
 ];
 
@@ -95,6 +96,11 @@ try {
             if ($date !== '') {
                 $validDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
             }
+            $expiryDate = $values['fecha_vencimiento'];
+            $validExpiryDate = null;
+            if ($expiryDate !== '') {
+                $validExpiryDate = DateTimeImmutable::createFromFormat('!Y-m-d', $expiryDate);
+            }
             if ($values['titulo'] === '' || strlen($values['titulo']) > 200) {
                 throw new InvalidArgumentException('Escribe un título válido / Enter a valid title.');
             }
@@ -105,7 +111,13 @@ try {
                 throw new InvalidArgumentException('Revisa la entidad y la descripción / Check the entity and description.');
             }
             if ($date !== '' && (!$validDate || $validDate->format('Y-m-d') !== $date)) {
-                throw new InvalidArgumentException('Selecciona una fecha válida / Select a valid date.');
+                throw new InvalidArgumentException('Selecciona una fecha de emisión válida / Select a valid issue date.');
+            }
+            if ($expiryDate !== '' && (!$validExpiryDate || $validExpiryDate->format('Y-m-d') !== $expiryDate)) {
+                throw new InvalidArgumentException('Selecciona una fecha de vencimiento válida / Select a valid expiration date.');
+            }
+            if ($validDate !== null && $validExpiryDate !== null && $validExpiryDate < $validDate) {
+                throw new InvalidArgumentException('La fecha de vencimiento no puede ser anterior a la fecha de emisión / The expiration date cannot be earlier than the issue date.');
             }
 
             $file = $_FILES['archivo'] ?? [];
@@ -134,11 +146,12 @@ try {
             }
             $statement = $db->prepare(
                 'INSERT INTO certificaciones_auditorias
-                    (titulo, tipo, entidad, fecha_documento, descripcion, nombre_archivo, archivo, usuario_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                    (titulo, tipo, entidad, fecha_documento, fecha_vencimiento, descripcion, nombre_archivo, archivo, usuario_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $statement->execute([
                 $values['titulo'], $values['tipo'], $values['entidad'], $date === '' ? null : $date,
+                $expiryDate === '' ? null : $expiryDate,
                 $values['descripcion'], $name, $content, (int) $_SESSION['id_usuario'],
             ]);
             $_SESSION['certificaciones_notice'] = 'Documento cargado correctamente / Document uploaded successfully.';
@@ -151,7 +164,7 @@ try {
     }
 
     $documents = $db->query(
-        'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.descripcion,
+        'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.fecha_vencimiento, c.descripcion,
                 c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
          FROM certificaciones_auditorias c
          JOIN usuarios u ON u.id = c.usuario_id
@@ -160,7 +173,7 @@ try {
 } catch (InvalidArgumentException $exception) {
     $error = $exception->getMessage();
     $documents = $db->query(
-        'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.descripcion,
+        'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.fecha_vencimiento, c.descripcion,
                 c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
          FROM certificaciones_auditorias c
          JOIN usuarios u ON u.id = c.usuario_id
@@ -199,7 +212,8 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                 </select>
             </label>
             <label>Entidad / Entity<input name="entidad" maxlength="200" value="<?= e($values['entidad']) ?>"></label>
-            <label>Fecha / Date<input type="date" name="fecha_documento" value="<?= e($values['fecha_documento']) ?>"></label>
+            <label>Fecha de Emisión / Issue Date<input type="date" name="fecha_documento" value="<?= e($values['fecha_documento']) ?>"></label>
+            <label>Fecha de Vencimiento / Expiration Date<input type="date" name="fecha_vencimiento" value="<?= e($values['fecha_vencimiento']) ?>"></label>
             <label class="certifications-description">Descripción / Description<input name="descripcion" maxlength="1000" value="<?= e($values['descripcion']) ?>"></label>
             <label class="certifications-file">PDF (máx. 50 MB)<input type="file" name="archivo" accept=".pdf,application/pdf" required></label>
         </div>
@@ -220,7 +234,8 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                     <th scope="col">Documento / Document</th>
                     <th scope="col">Tipo / Type</th>
                     <th scope="col">Entidad / Entity</th>
-                    <th scope="col">Fecha / Date</th>
+                    <th scope="col">Fecha de Emisión / Issue Date</th>
+                    <th scope="col">Fecha de Vencimiento / Expiration Date</th>
                     <th scope="col">Acciones / Actions</th>
                 </tr>
             </thead>
@@ -234,7 +249,8 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                     </td>
                     <td data-label="Tipo / Type"><?= $document['tipo'] === 'certificacion' ? 'Certificación / Certification' : 'Auditoría / Audit' ?></td>
                     <td data-label="Entidad / Entity"><?= $document['entidad'] !== '' ? e($document['entidad']) : '—' ?></td>
-                    <td data-label="Fecha / Date"><?= $document['fecha_documento'] !== null ? e($document['fecha_documento']) : '—' ?></td>
+                    <td data-label="Fecha de Emisión / Issue Date"><?= $document['fecha_documento'] !== null ? e($document['fecha_documento']) : '—' ?></td>
+                    <td data-label="Fecha de Vencimiento / Expiration Date"><?= $document['fecha_vencimiento'] !== null ? e($document['fecha_vencimiento']) : '—' ?></td>
                     <td data-label="Acciones / Actions">
                         <div class="actions">
                             <a class="button button-secondary" href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>" target="_blank" rel="noopener noreferrer">Ver / View</a>
