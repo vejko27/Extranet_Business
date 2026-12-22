@@ -267,14 +267,34 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                     <td data-label="Fecha de Vencimiento / Expiration Date"><?= $document['fecha_vencimiento'] !== null ? e($document['fecha_vencimiento']) : '—' ?></td>
                     <td data-label="Acciones / Actions">
                         <div class="actions">
-                            <a class="button button-secondary" href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>" target="_blank" rel="noopener noreferrer">Ver / View</a>
-                            <a class="button" href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>&amp;descargar=1">Descargar / Download</a>
+                            <a class="icon-action icon-action-view"
+                                href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>"
+                                target="_blank" rel="noopener noreferrer"
+                                title="Ver PDF / View PDF" aria-label="Ver PDF / View PDF">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                                    <circle cx="12" cy="12" r="2.8"></circle>
+                                </svg>
+                            </a>
+                            <a class="icon-action icon-action-download"
+                                href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>&amp;descargar=1"
+                                title="Descargar PDF / Download PDF" aria-label="Descargar PDF / Download PDF">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"></path>
+                                </svg>
+                            </a>
                             <?php if ($canDelete): ?>
                             <form method="post" class="inline">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                                 <input type="hidden" name="accion" value="eliminar">
                                 <input type="hidden" name="id" value="<?= (int) $document['id'] ?>">
-                                <button type="submit" class="clients-button-archive" onclick="return confirm('¿Eliminar este documento? / Delete this document?')">Eliminar / Delete</button>
+                                <button type="submit" class="icon-action icon-action-delete"
+                                    title="Eliminar / Delete" aria-label="Eliminar / Delete"
+                                    onclick="return confirm('¿Eliminar este documento? / Delete this document?')">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path>
+                                    </svg>
+                                </button>
                             </form>
                             <?php endif; ?>
                         </div>

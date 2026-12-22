@@ -142,6 +142,15 @@ th { color: #536a73; }
 .certifications-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .certifications-description, .certifications-file { grid-column: 1 / -1; }
 .certifications-file input[type=file] { height: auto; min-height: 46px; padding: 8px; }
+.icon-action { display: inline-grid; width: 40px; height: 40px; padding: 0; place-items: center; border: 1px solid transparent; border-radius: 8px; text-decoration: none; cursor: pointer; transition: transform 150ms ease, background 150ms ease, border-color 150ms ease; }
+.icon-action:hover { transform: translateY(-1px); }
+.icon-action svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-action-view { border-color: #b8cbd1; color: #315d69; background: #fff; }
+.icon-action-view:hover { border-color: #087f9d; color: #00566c; background: #eaf3f5; }
+.icon-action-download { color: #fff; background: #087f9d; }
+.icon-action-download:hover { background: #066e89; }
+.icon-action-delete { color: #fff; background: #dc2626; }
+.icon-action-delete:hover { background: #b91c1c; }
 .manuals-form label { display: block; margin-top: 14px; }
 .manuals-form input[type=file] { height: auto; padding: 10px; }
 .manuals-view-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 16px; }
