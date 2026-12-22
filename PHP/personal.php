@@ -398,16 +398,47 @@ portalStart('Recursos Humanos');
             <td data-label="Documento"><?= e($person['dni'] ?: ($person['carnet_extranjeria'] ?: $person['pasaporte'])) ?></td>
             <td data-label="Puesto"><?= e($person['puesto']) ?></td><td data-label="Sede"><?= e($person['sede']) ?></td><td data-label="Ingreso"><?= e($person['ingreso']) ?></td><td data-label="Celular"><?= e($person['celular']) ?></td><td data-label="Estado"><span class="users-badge <?= $person['estado'] === 'activo' ? 'users-badge-active' : 'users-badge-inactive' ?>"><?= e(ucfirst($person['estado'])) ?></span></td>
             <td data-label="Acciones"><div class="personal-list-actions">
-                <div class="actions">
-                <a class="button" href="personal-documentos.php?id=<?= (int) $person['id'] ?>">Documentos</a>
-                <a class="button button-secondary" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=ver">Ver</a>
-                <?php if (!$archived && $canEdit): ?><a class="button button-secondary" href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=editar">Editar</a><?php endif; ?>
+                <div class="actions personal-row-actions">
+                <a class="icon-action icon-action-download"
+                    href="personal-documentos.php?id=<?= (int) $person['id'] ?>"
+                    title="Documentos / Documents" aria-label="Documentos de <?= e(trim($person['apellido_paterno'] . ' ' . $person['nombres'])) ?>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6V3Z"></path><path d="M14 3v5h5M9 12h6M9 16h6"></path></svg>
+                </a>
+                <a class="icon-action icon-action-view"
+                    href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=ver"
+                    title="Ver ficha / View record" aria-label="Ver ficha de <?= e(trim($person['apellido_paterno'] . ' ' . $person['nombres'])) ?>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg>
+                </a>
+                <?php if (!$archived && $canEdit): ?>
+                <a class="icon-action icon-action-view"
+                    href="personal.php?id=<?= (int) $person['id'] ?>&amp;modo=editar"
+                    title="Editar / Edit" aria-label="Editar ficha de <?= e(trim($person['apellido_paterno'] . ' ' . $person['nombres'])) ?>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"></path><path d="m13.5 7.5 3 3"></path></svg>
+                </a>
+                <?php endif; ?>
                 <?php if ($canDelete): ?>
-                    <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="<?= $archived ? 'restaurar' : 'archivar' ?>"><button type="submit" class="button-secondary"><?= $archived ? 'Restaurar' : 'Archivar' ?></button></form>
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+                        <input type="hidden" name="id" value="<?= (int) $person['id'] ?>">
+                        <input type="hidden" name="accion" value="<?= $archived ? 'restaurar' : 'archivar' ?>">
+                        <button type="submit" class="icon-action icon-action-<?= $archived ? 'view' : 'delete' ?>"
+                            title="<?= $archived ? 'Restaurar / Restore' : 'Archivar / Archive' ?>"
+                            aria-label="<?= $archived ? 'Restaurar' : 'Archivar' ?> ficha de <?= e(trim($person['apellido_paterno'] . ' ' . $person['nombres'])) ?>">
+                            <?php if ($archived): ?>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v5h5M5 12a7 7 0 1 0 2-5"></path></svg>
+                            <?php else: ?>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4V7Zm-1-4h18v4H3V3Zm6 8h6"></path></svg>
+                            <?php endif; ?>
+                        </button>
+                    </form>
                 <?php endif; ?>
                 </div>
                 <?php if (!$archived && $canEdit && $person['estado'] === 'activo'): ?>
-                    <details class="personal-termination"><summary>Dar de baja</summary>
+                    <details class="personal-termination">
+                        <summary class="icon-action-summary" title="Dar de baja / Terminate employment"
+                            aria-label="Dar de baja a <?= e(trim($person['apellido_paterno'] . ' ' . $person['nombres'])) ?>">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a6 6 0 0 1 10-4.5M16 13l5 5m0-5-5 5"></path></svg>
+                        </summary>
                         <form method="post"><input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int) $person['id'] ?>"><input type="hidden" name="accion" value="cese"><label>Fecha de cese <input type="date" name="fecha_cese" required></label><button type="submit">Confirmar baja</button></form>
                     </details>
                 <?php endif; ?>

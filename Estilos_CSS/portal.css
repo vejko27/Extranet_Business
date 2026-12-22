@@ -205,6 +205,13 @@ th { color: #536a73; }
 .personal-list-actions .button, .personal-list-actions button { min-height: 38px; padding: 9px 12px; }
 .personal-list-actions button.button-secondary { color: #315d69; background: #fff; }
 .personal-list-actions button.button-secondary:hover { color: #00566c; background: #eaf3f5; }
+.personal-row-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
+.personal-row-actions form { display: inline-flex; flex: 0 0 auto; margin: 0; }
+.personal-row-actions .icon-action, .personal-list-actions .icon-action { width: 40px; min-height: 40px; padding: 0; }
+.icon-action-summary { display: inline-grid; width: 40px; height: 40px; place-items: center; border: 1px solid #f2b8b8; border-radius: 8px; color: #b42318; background: #fff2f0; list-style: none; }
+.icon-action-summary::-webkit-details-marker { display: none; }
+.icon-action-summary svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.personal-termination[open] .icon-action-summary { color: #fff; background: #b42318; }
 .personal-termination summary { color: #006d88; font-size: 13px; font-weight: 600; cursor: pointer; }
 .personal-termination form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 8px; }
 .personal-termination label { flex: 1 1 145px; }
