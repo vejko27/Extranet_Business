@@ -14,6 +14,7 @@ $canViewDocumentControl = $canViewPersonal || puede('Control de documentos', 've
 $canViewPayslips = puede('Entrega de boletas', 'ver');
 $canViewCollections = puede('Cobranzas', 'ver');
 $canViewPdfReader = puede('Lector de PDFs sin Nombre', 'ver');
+$canViewCertifications = puede('Certificaciones y Auditorías', 'ver');
 $isAdmin = (int) $_SESSION['rol_id'] === 1;
 
 portalStart('Inicio');
@@ -26,7 +27,7 @@ portalStart('Inicio');
     </div>
 </div>
 
-<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $canViewCollections || $canViewPdfReader || $isAdmin): ?>
+<?php if ($canViewUsers || $canViewClients || $canViewBasc || $canViewManuals || $canViewDocumentControl || $canViewPayslips || $canViewCollections || $canViewPdfReader || $canViewCertifications || $isAdmin): ?>
 <section class="dashboard-section" aria-label="Accesos rápidos">
     <div class="dashboard-grid">
         <?php if ($canViewClients): ?>
@@ -87,6 +88,12 @@ portalStart('Inicio');
             <a class="dashboard-card" href="lector-pdf.php">
                 <strong>Lector de PDFs sin Nombre</strong>
                 <span>Detecta nombres para tus documentos y revísalos antes de descargarlos.</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($canViewCertifications): ?>
+            <a class="dashboard-card" href="certificaciones-auditorias.php">
+                <strong>Certificaciones y Auditorías / Certifications and Audits</strong>
+                <span>Consulta, visualiza y descarga los documentos autorizados. / View and download authorized documents.</span>
             </a>
         <?php endif; ?>
         <?php if ($isAdmin): ?>

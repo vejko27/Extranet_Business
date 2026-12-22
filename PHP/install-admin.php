@@ -12,6 +12,7 @@ require __DIR__ . '/manuales-schema.php';
 require __DIR__ . '/personal-schema.php';
 require __DIR__ . '/cobranzas-schema.php';
 require __DIR__ . '/sesiones-schema.php';
+require __DIR__ . '/certificaciones-schema.php';
 
 $password = fgets(STDIN);
 if ($password === false) {
@@ -70,6 +71,7 @@ try {
     instalarEsquemaManuales($db);
     instalarEsquemaPersonal($db);
     instalarEsquemaCobranzas($db);
+    instalarEsquemaCertificaciones($db);
     $db->beginTransaction();
     $db->exec("INSERT INTO roles (id, nombre) VALUES (1, 'Administrador'), (2, 'Usuario')
         ON DUPLICATE KEY UPDATE id = id");

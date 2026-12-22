@@ -138,6 +138,10 @@ th { color: #536a73; }
 .permissions-submit { margin: 18px 0 0; }
 .clients-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
 .manuals-card { max-width: 520px; }
+.certifications-upload { max-width: 920px; }
+.certifications-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.certifications-description, .certifications-file { grid-column: 1 / -1; }
+.certifications-file input[type=file] { height: auto; min-height: 46px; padding: 8px; }
 .manuals-form label { display: block; margin-top: 14px; }
 .manuals-form input[type=file] { height: auto; padding: 10px; }
 .manuals-view-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 16px; }
@@ -569,6 +573,8 @@ th { color: #536a73; }
     .users-fields input:not([type=checkbox]):not([type=hidden]), .users-fields select { font-size: 16px; }
 }
 @media (max-width: 700px) {
+    .certifications-fields { grid-template-columns: 1fr; }
+    .certifications-description, .certifications-file { grid-column: auto; }
     .portal-header { min-height: 85px; padding-top: 12px; padding-bottom: 12px; }
     main { padding: 28px 20px 45px; }
     .dashboard-intro { align-items: flex-start; flex-direction: column; }

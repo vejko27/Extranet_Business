@@ -37,6 +37,7 @@ function portalStart(string $title): void
     $canViewPayslips = puede('Entrega de boletas', 'ver');
     $canViewCollections = puede('Cobranzas', 'ver');
     $canViewPdfReader = puede('Lector de PDFs sin Nombre', 'ver');
+    $canViewCertifications = puede('Certificaciones y Auditorías', 'ver');
     $canViewGeneralManuals = puede('Manuales y procedimientos', 'ver');
     $canViewOperationManuals = puede('Manuales de Operaciones', 'ver');
     $canViewManuals = $canViewGeneralManuals || $canViewOperationManuals;
@@ -98,6 +99,9 @@ function portalStart(string $title): void
             <?php sidebarLink('dashboard.php', 'Inicio', 'I', $page === 'dashboard.php'); ?>
             <?php if ($canViewPdfReader): ?>
                 <?php sidebarLink('lector-pdf.php', 'Lector de PDFs sin Nombre', 'L', $page === 'lector-pdf.php'); ?>
+            <?php endif; ?>
+            <?php if ($canViewCertifications): ?>
+                <?php sidebarLink('certificaciones-auditorias.php', 'Certificaciones y Auditorías / Certifications and Audits', 'A', $page === 'certificaciones-auditorias.php'); ?>
             <?php endif; ?>
             <?php if ($canViewClients): ?>
                 <details class="sidebar-group"<?= $page === 'clientes.php' ? ' open' : '' ?>>
@@ -224,7 +228,7 @@ function portalStart(string $title): void
         </form>
     </aside>
     <div class="portal-content">
-        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php' && $page !== 'cobranzas-revision.php' && $page !== 'cobranzas-pagos.php' && $page !== 'estado-cuenta.php'): ?>
+        <?php if ($page !== 'dashboard.php' && $page !== 'usuarios.php' && $page !== 'permisos.php' && $page !== 'clientes.php' && $page !== 'basc-comercial.php' && $page !== 'manuales.php' && $page !== 'administrar-manuales.php' && $page !== 'personal.php' && $page !== 'personal-documentos.php' && $page !== 'contratos.php' && $page !== 'control-documentos.php' && $page !== 'entrega-boletas.php' && $page !== 'cobranzas.php' && $page !== 'cobros-recurrentes.php' && $page !== 'cobranzas-revision.php' && $page !== 'cobranzas-pagos.php' && $page !== 'estado-cuenta.php' && $page !== 'certificaciones-auditorias.php'): ?>
         <header class="portal-header">
             <?php portalBrand(); ?>
             <div class="portal-heading">
@@ -233,7 +237,7 @@ function portalStart(string $title): void
             </div>
         </header>
         <?php endif; ?>
-        <main<?= in_array($page, ['estado-cuenta.php', 'cobranzas-pagos.php'], true) ? ' class="clients-main statement-main"' : ($page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php'], true) ? ' class="clients-main"' : '')))) ?>>
+        <main<?= in_array($page, ['estado-cuenta.php', 'cobranzas-pagos.php'], true) ? ' class="clients-main statement-main"' : ($page === 'dashboard.php' ? ' class="dashboard-main"' : ($page === 'usuarios.php' ? ' class="users-main"' : ($page === 'permisos.php' ? ' class="permissions-main"' : (in_array($page, ['clientes.php', 'basc-comercial.php', 'manuales.php', 'administrar-manuales.php', 'personal.php', 'personal-documentos.php', 'contratos.php', 'control-documentos.php', 'entrega-boletas.php', 'cobranzas.php', 'cobros-recurrentes.php', 'cobranzas-revision.php', 'certificaciones-auditorias.php'], true) ? ' class="clients-main"' : '')))) ?>>
     <?php
 }
 
