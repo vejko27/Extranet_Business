@@ -61,7 +61,7 @@ $csrfToken = htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8');
                     <img src="Logo/Business_Poca_Resolucion.jpg" alt="Smart Business Corporation">
                 </div>
 
-                <p class="form-eyebrow">Portal de clientes</p>
+                <p class="form-eyebrow">Portal de Extranet</p>
                 <h2 id="login-title">Bienvenido de nuevo</h2>
                 <p class="form-intro">Ingresa tus credenciales para acceder a tu espacio de trabajo.</p>
 
