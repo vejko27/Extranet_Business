@@ -33,14 +33,29 @@ if (!isset($clients, $types, $answers, $statuses, $canCreate, $canEdit, $canArch
                     <td data-label="DDJJ"><?php clientBadge($client['ddjj'], $answers); ?></td>
                     <td data-label="Estado"><?php clientBadge($client['estado'], $statuses); ?><?php if ($client['estado'] === 'pendiente'): ?><small class="clients-pending-reason">Motivo: <?= $client['motivo_pendiente'] !== '' ? e($client['motivo_pendiente']) : 'Sin registrar' ?></small><?php endif; ?></td>
                     <?php if ($canEdit || $canArchive): ?>
-                    <td data-label="Acciones"><div class="actions">
-                        <?php if ($canEdit): ?><a class="button" href="clientes.php?editar=<?= (int) $client['id'] ?>">Editar</a><?php endif; ?>
+                    <td data-label="Acciones"><div class="actions client-row-actions">
+                        <?php if ($canEdit): ?>
+                            <a class="icon-action icon-action-download"
+                                href="clientes.php?editar=<?= (int) $client['id'] ?>"
+                                title="Editar / Edit" aria-label="Editar <?= e($client['razon_social']) ?> / Edit client">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"></path>
+                                    <path d="m13.5 7.5 3 3"></path>
+                                </svg>
+                            </a>
+                        <?php endif; ?>
                         <?php if ($canArchive): ?>
                         <form method="post" class="inline" data-confirm="<?= e('¿Archivar a ' . $client['razon_social'] . '? Podrás restaurarlo desde Clientes archivados.') ?>">
                             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                             <input type="hidden" name="accion" value="archivar">
                             <input type="hidden" name="id" value="<?= (int) $client['id'] ?>">
-                            <button type="submit" class="clients-button-archive" aria-label="Borrar <?= e($client['razon_social']) ?>">Borrar</button>
+                            <button type="submit" class="icon-action icon-action-delete"
+                                title="Archivar / Archive"
+                                aria-label="Borrar <?= e($client['razon_social']) ?> / Archive client">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path>
+                                </svg>
+                            </button>
                         </form>
                         <?php endif; ?>
                     </div></td>
