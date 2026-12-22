@@ -169,6 +169,10 @@ try {
          FROM certificaciones_auditorias c
          ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
+    $entities = $db->query(
+        "SELECT DISTINCT entidad FROM certificaciones_auditorias
+         WHERE entidad <> '' ORDER BY entidad"
+    )->fetchAll(PDO::FETCH_COLUMN);
 } catch (InvalidArgumentException $exception) {
     $error = $exception->getMessage();
     $documents = $db->query(
@@ -177,6 +181,10 @@ try {
          FROM certificaciones_auditorias c
          ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
+    $entities = $db->query(
+        "SELECT DISTINCT entidad FROM certificaciones_auditorias
+         WHERE entidad <> '' ORDER BY entidad"
+    )->fetchAll(PDO::FETCH_COLUMN);
 } catch (PDOException | RuntimeException $exception) {
     error_log('Smart Business certificaciones y auditorías: ' . $exception->getMessage());
     http_response_code(503);
@@ -209,7 +217,15 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                     <option value="auditoria"<?= $values['tipo'] === 'auditoria' ? ' selected' : '' ?>>Auditoría / Audit</option>
                 </select>
             </label>
-            <label>Entidad / Entity<input name="entidad" maxlength="200" value="<?= e($values['entidad']) ?>"></label>
+            <label>Entidad / Entity
+                <input name="entidad" list="entidades-certificaciones" maxlength="200"
+                    value="<?= e($values['entidad']) ?>" autocomplete="off">
+                <datalist id="entidades-certificaciones">
+                    <?php foreach ($entities as $entity): ?>
+                        <option value="<?= e($entity) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
+            </label>
             <label>Fecha de Emisión / Issue Date<input type="date" name="fecha_documento" value="<?= e($values['fecha_documento']) ?>"></label>
             <label>Fecha de Vencimiento / Expiration Date<input type="date" name="fecha_vencimiento" value="<?= e($values['fecha_vencimiento']) ?>"></label>
             <label class="certifications-description">Descripción / Description<input name="descripcion" maxlength="1000" value="<?= e($values['descripcion']) ?>"></label>
