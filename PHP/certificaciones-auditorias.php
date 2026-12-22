@@ -266,7 +266,7 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                     <td data-label="Fecha de Emisión / Issue Date"><?= $document['fecha_documento'] !== null ? e($document['fecha_documento']) : '—' ?></td>
                     <td data-label="Fecha de Vencimiento / Expiration Date"><?= $document['fecha_vencimiento'] !== null ? e($document['fecha_vencimiento']) : '—' ?></td>
                     <td data-label="Acciones / Actions">
-                        <div class="actions">
+                        <div class="actions certification-actions">
                             <a class="icon-action icon-action-view"
                                 href="certificaciones-auditorias.php?archivo=<?= (int) $document['id'] ?>"
                                 target="_blank" rel="noopener noreferrer"

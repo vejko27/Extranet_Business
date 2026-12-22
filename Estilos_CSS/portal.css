@@ -151,6 +151,8 @@ th { color: #536a73; }
 .icon-action-download:hover { background: #066e89; }
 .icon-action-delete { color: #fff; background: #dc2626; }
 .icon-action-delete:hover { background: #b91c1c; }
+.certification-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
+.certification-actions form { display: inline-flex; flex: 0 0 auto; margin: 0; }
 .manuals-form label { display: block; margin-top: 14px; }
 .manuals-form input[type=file] { height: auto; padding: 10px; }
 .manuals-view-actions { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 16px; }
