@@ -101,7 +101,7 @@ function portalStart(string $title): void
                 <?php sidebarLink('lector-pdf.php', 'Lector de PDFs sin Nombre', 'L', $page === 'lector-pdf.php'); ?>
             <?php endif; ?>
             <?php if ($canViewCertifications): ?>
-                <?php sidebarLink('certificaciones-auditorias.php', 'Certificaciones y Auditorías / Certifications and Audits', 'A', $page === 'certificaciones-auditorias.php'); ?>
+                <?php sidebarLink('certificaciones-auditorias.php', 'Certificaciones y Auditorias', 'A', $page === 'certificaciones-auditorias.php'); ?>
             <?php endif; ?>
             <?php if ($canViewClients): ?>
                 <details class="sidebar-group"<?= $page === 'clientes.php' ? ' open' : '' ?>>
