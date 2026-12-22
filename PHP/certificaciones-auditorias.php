@@ -165,18 +165,16 @@ try {
 
     $documents = $db->query(
         'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.fecha_vencimiento, c.descripcion,
-                c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
+                c.nombre_archivo, c.creado_en
          FROM certificaciones_auditorias c
-         JOIN usuarios u ON u.id = c.usuario_id
          ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
 } catch (InvalidArgumentException $exception) {
     $error = $exception->getMessage();
     $documents = $db->query(
         'SELECT c.id, c.titulo, c.tipo, c.entidad, c.fecha_documento, c.fecha_vencimiento, c.descripcion,
-                c.nombre_archivo, c.creado_en, u.nombre AS cargado_por
+                c.nombre_archivo, c.creado_en
          FROM certificaciones_auditorias c
-         JOIN usuarios u ON u.id = c.usuario_id
          ORDER BY c.fecha_documento IS NULL, c.fecha_documento DESC, c.id DESC'
     )->fetchAll();
 } catch (PDOException | RuntimeException $exception) {
