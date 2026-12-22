@@ -207,7 +207,7 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
             <label>Título / Title<input name="titulo" maxlength="200" required value="<?= e($values['titulo']) ?>"></label>
             <label>Tipo / Type
                 <select name="tipo" required>
-                    <option value="certificacion"<?= $values['tipo'] === 'certificacion' ? ' selected' : '' ?>>Certificación / Certification</option>
+                    <option value="certificacion"<?= $values['tipo'] === 'certificacion' ? ' selected' : '' ?>>Certificaciones</option>
                     <option value="auditoria"<?= $values['tipo'] === 'auditoria' ? ' selected' : '' ?>>Auditoría / Audit</option>
                 </select>
             </label>
@@ -247,7 +247,7 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                         <?php if ($document['descripcion'] !== ''): ?><br><span class="muted"><?= e($document['descripcion']) ?></span><?php endif; ?>
                         <br><span class="muted"><?= e($document['nombre_archivo']) ?></span>
                     </td>
-                    <td data-label="Tipo / Type"><?= $document['tipo'] === 'certificacion' ? 'Certificación / Certification' : 'Auditoría / Audit' ?></td>
+                    <td data-label="Tipo / Type"><?= $document['tipo'] === 'certificacion' ? 'Certificaciones' : 'Auditoría / Audit' ?></td>
                     <td data-label="Entidad / Entity"><?= $document['entidad'] !== '' ? e($document['entidad']) : '—' ?></td>
                     <td data-label="Fecha de Emisión / Issue Date"><?= $document['fecha_documento'] !== null ? e($document['fecha_documento']) : '—' ?></td>
                     <td data-label="Fecha de Vencimiento / Expiration Date"><?= $document['fecha_vencimiento'] !== null ? e($document['fecha_vencimiento']) : '—' ?></td>
