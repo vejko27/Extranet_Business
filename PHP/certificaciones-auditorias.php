@@ -221,8 +221,11 @@ portalStart('Certificaciones y Auditorías / Certifications and Audits');
                 <input name="entidad" list="entidades-certificaciones" maxlength="200"
                     value="<?= e($values['entidad']) ?>" autocomplete="off">
                 <datalist id="entidades-certificaciones">
+                    <option value="MTC"></option>
                     <?php foreach ($entities as $entity): ?>
-                        <option value="<?= e($entity) ?>"></option>
+                        <?php if (strcasecmp((string) $entity, 'MTC') !== 0): ?>
+                            <option value="<?= e($entity) ?>"></option>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </datalist>
             </label>
