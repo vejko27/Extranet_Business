@@ -132,11 +132,16 @@ if (portalShell && sidebarToggle) {
     const clientsTable = document.getElementById("clients-active-table");
 
     if (clientsSearch && clientsSearchForm && clientsSearchInput && clientsSearchYear && clientsSearchStatus && clientsTable) {
+        const dashboard = document.querySelector(".clients-dashboard");
+        const dashboardYear = dashboard ? dashboard.dataset.dashboardYear : "";
+        let dashboardFilter = { kind: "", value: "" };
         const normalizeSearch = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         const rows = Array.from(clientsTable.querySelectorAll("tbody tr")).map((row) => ({
             element: row,
             fields: [row.dataset.name, row.dataset.ruc, row.dataset.certificate].map(normalizeSearch),
             year: row.dataset.year,
+            month: row.dataset.month,
+            type: row.dataset.type,
             state: row.dataset.state,
             classification: row.dataset.classification,
         }));
@@ -147,9 +152,12 @@ if (portalShell && sidebarToggle) {
             const selectedState = clientsSearchState ? clientsSearchState.value : "";
             const selectedClassification = clientsSearchClassification ? clientsSearchClassification.value : "";
             let matches = 0;
-            rows.forEach(({ element, fields, year, state, classification }) => {
+            rows.forEach(({ element, fields, year, month, type, state, classification }) => {
                 const yearMatches = selectedYear === "" || (selectedYear === "sin_fecha" ? year === "" : year === selectedYear);
-                const visible = yearMatches && (selectedState === "" || state === selectedState)
+                const dashboardMatches = dashboardFilter.kind === ""
+                    || (dashboardFilter.kind === "type" && type === dashboardFilter.value)
+                    || (dashboardFilter.kind === "month" && month === dashboardFilter.value);
+                const visible = yearMatches && dashboardMatches && (selectedState === "" || state === selectedState)
                     && (selectedClassification === "" || classification === selectedClassification)
                     && fields.some((field) => field.includes(query));
                 element.hidden = !visible;
@@ -170,6 +178,40 @@ if (portalShell && sidebarToggle) {
         });
         clientsSearch.hidden = false;
         filterClients();
+
+        document.querySelectorAll("[data-client-filter]").forEach((control) => {
+            const activateFilter = () => {
+                const kind = control.dataset.clientFilter;
+                const label = control.dataset.clientFilterLabel || "Filtro aplicado / Filter applied";
+                dashboardFilter = { kind: "", value: "" };
+                clientsSearchInput.value = "";
+                clientsSearchYear.value = dashboardYear;
+                if (clientsSearchState) clientsSearchState.value = "";
+
+                if (kind === "state" && clientsSearchState) {
+                    clientsSearchState.value = control.dataset.clientState || "";
+                } else if (kind === "type") {
+                    dashboardFilter = { kind, value: control.dataset.clientType || "" };
+                } else if (kind === "month") {
+                    dashboardFilter = { kind, value: control.dataset.clientMonth || "" };
+                }
+
+                document.querySelectorAll("[data-client-filter]").forEach((item) => item.classList.remove("is-selected"));
+                control.classList.add("is-selected");
+                filterClients();
+                clientsSearchStatus.textContent = `${label}: ${clientsSearchStatus.textContent}`;
+                document.getElementById("clientes-registrados-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            };
+            control.addEventListener("click", activateFilter);
+            if (control.getAttribute("role") === "button") {
+                control.addEventListener("keydown", (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        activateFilter();
+                    }
+                });
+            }
+        });
     }
 
     const collectionsClientSelect = document.getElementById("collections-client-select");

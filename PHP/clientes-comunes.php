@@ -89,6 +89,7 @@ function clientDashboardData(array $clients, ?int $year, DateTimeImmutable $refe
     for ($index = 0; $index < 12; $index++) {
         $date = $monthStart->modify('+' . $index . ' months');
         $months[$date->format('Y-m')] = [
+            'key' => $date->format('Y-m'),
             'month_number' => (int) $date->format('n'),
             'new' => 0,
             'accumulated' => 0,

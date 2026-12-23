@@ -8,7 +8,7 @@ if (!isset($clients, $types, $answers, $statuses, $canCreate, $canEdit, $canArch
 
 ?>
 <section class="card clients-card">
-    <h2><?= e($listTitle) ?></h2>
+    <h2 id="clientes-registrados-title"><?= e($listTitle) ?></h2>
     <?php if (!$clients): ?>
         <p class="muted"><?= e($emptyMessage) ?></p>
     <?php else: ?>
@@ -23,7 +23,7 @@ if (!isset($clients, $types, $answers, $statuses, $canCreate, $canEdit, $canArch
             </tr></thead>
             <tbody>
             <?php foreach ($clients as $index => $client): ?>
-                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-state="<?= e($client['estado'] === '' ? 'sin_indicar' : $client['estado']) ?>">
+                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-month="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 7)) : '' ?>" data-type="<?= e($client['tipo'] === '' ? 'sin_indicar' : $client['tipo']) ?>" data-state="<?= e($client['estado'] === '' ? 'sin_indicar' : $client['estado']) ?>">
                     <td data-label="N.º"><?= $index + 1 ?></td>
                     <td data-label="Razón social"><?= e($client['razon_social']) ?></td>
                     <td data-label="RUC"><?= $client['ruc'] !== '' ? e($client['ruc']) : '—' ?></td>
