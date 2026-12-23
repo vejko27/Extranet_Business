@@ -382,6 +382,14 @@ th { color: #536a73; }
 .collections-placeholder p { max-width: 250px; margin: 6px 0 0; font-size: 12px; }
 .collections-debt-list { margin-top: 16px; }
 .collections-debt-list > p { font-size: 13px; }
+.collections-debt-search-control { position: relative; min-width: 0; flex: 1 1 220px; }
+.collections-debt-search-control input:not([type=hidden]) { width: 100%; margin: 0; }
+.collections-debt-search-suggestions { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; max-height: 320px; margin: 0; padding: 5px; overflow-y: auto; border: 1px solid #b8cbd1; border-radius: 7px; background: #fff; box-shadow: 0 10px 26px rgba(32,61,72,.2); list-style: none; }
+.collections-debt-search-suggestions button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 11px; border: 0; border-radius: 5px; color: #203d48; background: #fff; text-align: left; cursor: pointer; }
+.collections-debt-search-suggestions button:hover, .collections-debt-search-suggestions button[aria-selected=true] { color: #00566c; background: #e7f5f8; }
+.collections-debt-search-suggestions button span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.collections-debt-search-suggestions button small { flex: 0 0 auto; color: #63747b; }
+.collections-debt-search-empty { padding: 12px 10px; color: #63747b; font-size: 13px; text-align: center; }
 .collections-clients-table { min-width: 980px; }
 .collections-select-cell { width: 36px; text-align: center; }
 .collections-observations-cell { min-width: 200px; max-width: 280px; }

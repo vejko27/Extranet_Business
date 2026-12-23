@@ -204,6 +204,91 @@ if (portalShell && sidebarToggle) {
         collectionsClientHelp.hidden = false;
     }
 
+    const debtClientSearch = document.getElementById("debt-client-search");
+    const debtClientSuggestions = document.getElementById("debt-client-suggestions");
+
+    if (debtClientSearch && debtClientSuggestions) {
+        const normalizeSearch = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        const options = Array.from(debtClientSuggestions.querySelectorAll("[data-debt-client-option]"));
+        const emptyMessage = debtClientSuggestions.querySelector("[data-debt-client-empty]");
+        let visibleOptions = [];
+        let activeIndex = -1;
+
+        const closeSuggestions = () => {
+            debtClientSuggestions.hidden = true;
+            debtClientSearch.setAttribute("aria-expanded", "false");
+            activeIndex = -1;
+            options.forEach((option) => option.setAttribute("aria-selected", "false"));
+        };
+
+        const setActiveOption = (index) => {
+            if (!visibleOptions.length) return;
+            activeIndex = (index + visibleOptions.length) % visibleOptions.length;
+            visibleOptions.forEach((option, optionIndex) => {
+                const active = optionIndex === activeIndex;
+                option.setAttribute("aria-selected", String(active));
+                if (active) option.scrollIntoView({ block: "nearest" });
+            });
+        };
+
+        const selectOption = (option) => {
+            debtClientSearch.value = option.dataset.code;
+            debtClientSearch.form.requestSubmit();
+        };
+
+        const updateSuggestions = () => {
+            const query = normalizeSearch(debtClientSearch.value);
+            if (query === "") {
+                closeSuggestions();
+                return;
+            }
+
+            visibleOptions = options.filter((option) => {
+                const matches = `${normalizeSearch(option.dataset.name)} ${normalizeSearch(option.dataset.code)}`.includes(query);
+                option.closest("li").hidden = !matches;
+                option.setAttribute("aria-selected", "false");
+                return matches;
+            }).slice(0, 8);
+            options.forEach((option) => {
+                if (!visibleOptions.includes(option)) option.closest("li").hidden = true;
+            });
+
+            activeIndex = -1;
+            debtClientSuggestions.hidden = false;
+            debtClientSearch.setAttribute("aria-expanded", "true");
+            if (emptyMessage) emptyMessage.hidden = visibleOptions.length > 0;
+        };
+
+        debtClientSearch.addEventListener("input", updateSuggestions);
+        debtClientSearch.addEventListener("focus", updateSuggestions);
+        debtClientSearch.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                if (debtClientSuggestions.hidden) updateSuggestions();
+                setActiveOption(activeIndex + 1);
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                if (debtClientSuggestions.hidden) updateSuggestions();
+                setActiveOption(activeIndex - 1);
+            } else if (event.key === "Enter" && !debtClientSuggestions.hidden && activeIndex >= 0) {
+                event.preventDefault();
+                selectOption(visibleOptions[activeIndex]);
+            } else if (event.key === "Escape") {
+                closeSuggestions();
+            }
+        });
+
+        options.forEach((option) => {
+            option.addEventListener("mousedown", (event) => event.preventDefault());
+            option.addEventListener("click", () => selectOption(option));
+        });
+        document.addEventListener("click", (event) => {
+            if (!debtClientSearch.contains(event.target) && !debtClientSuggestions.contains(event.target)) {
+                closeSuggestions();
+            }
+        });
+    }
+
     document.querySelectorAll("[data-observation-open]").forEach((openButton) => {
         const id = openButton.dataset.observationOpen;
         const dialog = document.getElementById(`observation-dialog-${id}`);

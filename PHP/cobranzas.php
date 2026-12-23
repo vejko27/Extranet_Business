@@ -103,6 +103,7 @@ foreach ($pageValues as $pageValue) {
 $currencies = $currency === 'TODOS' ? ['PEN', 'USD'] : [$currency];
 $clientSearch = trim($clientSearch);
 $clientOptions = [];
+$clientSearchOptions = [];
 $dashboards = [];
 try {
     $loads = cargasCobranzas($db);
@@ -134,7 +135,10 @@ try {
                 'positiveDocuments' => array_sum(array_column($clients, 'documentos')),
             ];
         }
-        $clients = clientesConDeudaUnificadaCobranzas($db, (int) $load['id'], $start, $end, $clientCode === '' ? null : $clientCode, $month, $clientSearch);
+        $clientSearchOptions = clientesConDeudaUnificadaCobranzas($db, (int) $load['id'], $start, $end, $clientCode === '' ? null : $clientCode, $month);
+        $clients = $clientSearch === ''
+            ? $clientSearchOptions
+            : clientesConDeudaUnificadaCobranzas($db, (int) $load['id'], $start, $end, $clientCode === '' ? null : $clientCode, $month, $clientSearch);
         $unifiedClientCount = count($clients);
         $clientPages = max(1, (int) ceil($unifiedClientCount / 25));
         $clientPage = min((int) $pageValues['TODOS'], $clientPages);
@@ -292,8 +296,21 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
         <?php foreach (['anio' => $yearValue, 'mes' => $monthValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id']] as $key => $value): ?>
             <input type="hidden" name="<?= e($key) ?>" value="<?= e((string) $value) ?>">
         <?php endforeach; ?>
-        <label class="sr-only" for="debt-client-search">Buscar cliente por nombre o código</label>
-        <input type="search" id="debt-client-search" name="buscar_clientes" maxlength="100" value="<?= e($clientSearch) ?>" placeholder="Buscar cliente por nombre o código / RUC">
+        <div class="collections-debt-search-control">
+            <label class="sr-only" for="debt-client-search">Buscar cliente por nombre o código</label>
+            <input type="search" id="debt-client-search" name="buscar_clientes" maxlength="100" value="<?= e($clientSearch) ?>" placeholder="Buscar cliente por nombre o código / RUC" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="debt-client-suggestions" aria-expanded="false">
+            <ul id="debt-client-suggestions" class="collections-debt-search-suggestions" role="listbox" aria-label="Clientes sugeridos" hidden>
+                <?php foreach ($clientSearchOptions as $suggestion): ?>
+                <li role="presentation">
+                    <button type="button" role="option" tabindex="-1" data-debt-client-option data-code="<?= e($suggestion['cliente_codigo']) ?>" data-name="<?= e($suggestion['cliente_nombre']) ?>" aria-selected="false">
+                        <span><?= e($suggestion['cliente_nombre']) ?></span>
+                        <small><?= e($suggestion['cliente_codigo']) ?></small>
+                    </button>
+                </li>
+                <?php endforeach; ?>
+                <li class="collections-debt-search-empty" data-debt-client-empty role="presentation" hidden>No se encontraron clientes.</li>
+            </ul>
+        </div>
         <button type="submit">Buscar</button>
     </form>
     <?php if ($visibleClients): ?>
