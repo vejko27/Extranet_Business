@@ -179,14 +179,78 @@ if (portalShell && sidebarToggle) {
     const collectionsClientHelp = document.getElementById("collections-client-help");
 
     if (collectionsClientSelect && collectionsClientSearch && collectionsClientOptions && collectionsClientLabel && collectionsClientHelp) {
+        const normalizeSearch = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         const clients = Array.from(collectionsClientSelect.options)
             .filter((option) => option.value !== "")
             .map((option) => ({ code: option.value, label: option.textContent }));
+        const searchControl = collectionsClientSearch.closest(".collections-client-search-control");
+        const emptyMessage = collectionsClientOptions.querySelector("[data-collections-client-empty]");
         clients.forEach((client) => {
-            const option = document.createElement("option");
-            option.value = client.label;
-            collectionsClientOptions.appendChild(option);
+            const item = document.createElement("li");
+            item.setAttribute("role", "presentation");
+            const option = document.createElement("button");
+            option.type = "button";
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.tabIndex = -1;
+            option.dataset.code = client.code;
+            option.dataset.label = client.label;
+            const name = document.createElement("span");
+            name.textContent = client.label.replace(/\s+\([^)]*\)$/, "");
+            const code = document.createElement("small");
+            code.textContent = client.code;
+            option.append(name, code);
+            item.appendChild(option);
+            collectionsClientOptions.insertBefore(item, emptyMessage);
         });
+        const options = Array.from(collectionsClientOptions.querySelectorAll("button"));
+        let visibleOptions = [];
+        let activeIndex = -1;
+
+        const closeSuggestions = () => {
+            collectionsClientOptions.hidden = true;
+            collectionsClientSearch.setAttribute("aria-expanded", "false");
+            activeIndex = -1;
+            options.forEach((option) => option.setAttribute("aria-selected", "false"));
+        };
+        const setActiveOption = (index) => {
+            if (!visibleOptions.length) return;
+            activeIndex = (index + visibleOptions.length) % visibleOptions.length;
+            visibleOptions.forEach((option, optionIndex) => {
+                const active = optionIndex === activeIndex;
+                option.setAttribute("aria-selected", String(active));
+                if (active) option.scrollIntoView({ block: "nearest" });
+            });
+        };
+        const selectOption = (option) => {
+            collectionsClientSelect.value = option.dataset.code;
+            collectionsClientSearch.value = option.dataset.label;
+            collectionsClientSearch.setCustomValidity("");
+            closeSuggestions();
+            collectionsClientSearch.form.requestSubmit();
+        };
+        const updateSuggestions = () => {
+            const query = normalizeSearch(collectionsClientSearch.value);
+            if (query === "") {
+                closeSuggestions();
+                collectionsClientSelect.value = "";
+                collectionsClientSearch.setCustomValidity("");
+                return;
+            }
+            visibleOptions = options.filter((option) => {
+                const matches = normalizeSearch(`${option.dataset.label} ${option.dataset.code}`).includes(query);
+                option.closest("li").hidden = !matches;
+                option.setAttribute("aria-selected", "false");
+                return matches;
+            }).slice(0, 8);
+            options.forEach((option) => {
+                if (!visibleOptions.includes(option)) option.closest("li").hidden = true;
+            });
+            activeIndex = -1;
+            collectionsClientOptions.hidden = false;
+            collectionsClientSearch.setAttribute("aria-expanded", "true");
+            if (emptyMessage) emptyMessage.hidden = visibleOptions.length > 0;
+        };
 
         const selected = clients.find((client) => client.code === collectionsClientSelect.value);
         collectionsClientSearch.value = selected ? selected.label : "";
@@ -197,10 +261,37 @@ if (portalShell && sidebarToggle) {
             collectionsClientSearch.setCustomValidity(value !== "" && !client
                 ? "Selecciona un cliente de la lista o borra la búsqueda."
                 : "");
+            updateSuggestions();
+        });
+        collectionsClientSearch.addEventListener("focus", updateSuggestions);
+        collectionsClientSearch.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                if (collectionsClientOptions.hidden) updateSuggestions();
+                setActiveOption(activeIndex + 1);
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                if (collectionsClientOptions.hidden) updateSuggestions();
+                setActiveOption(activeIndex - 1);
+            } else if (event.key === "Enter" && !collectionsClientOptions.hidden && activeIndex >= 0) {
+                event.preventDefault();
+                selectOption(visibleOptions[activeIndex]);
+            } else if (event.key === "Escape") {
+                closeSuggestions();
+            }
+        });
+        options.forEach((option) => {
+            option.addEventListener("mousedown", (event) => event.preventDefault());
+            option.addEventListener("click", () => selectOption(option));
+        });
+        document.addEventListener("click", (event) => {
+            if (!collectionsClientSearch.contains(event.target) && !collectionsClientOptions.contains(event.target)) {
+                closeSuggestions();
+            }
         });
         collectionsClientLabel.htmlFor = collectionsClientSearch.id;
         collectionsClientSelect.hidden = true;
-        collectionsClientSearch.hidden = false;
+        if (searchControl) searchControl.hidden = false;
         collectionsClientHelp.hidden = false;
     }
 

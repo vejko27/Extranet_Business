@@ -168,8 +168,12 @@ portalStart('Cobranzas');
     <form method="get" class="collections-filter-form">
         <div class="collections-client-filter">
             <label id="collections-client-label" for="collections-client-select">Cliente</label>
-            <input id="collections-client-search" type="search" list="collections-client-options" placeholder="Todos los clientes; busca por nombre o RUC" aria-describedby="collections-client-help" autocomplete="off" hidden>
-            <datalist id="collections-client-options"></datalist>
+            <div class="collections-client-search-control" hidden>
+                <input id="collections-client-search" type="search" placeholder="Todos los clientes; busca por nombre o RUC" aria-describedby="collections-client-help" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="collections-client-options" aria-expanded="false">
+                <ul id="collections-client-options" class="collections-debt-search-suggestions" role="listbox" aria-label="Clientes sugeridos" hidden>
+                    <li class="collections-debt-search-empty" data-collections-client-empty role="presentation" hidden>No se encontraron clientes.</li>
+                </ul>
+            </div>
             <select id="collections-client-select" name="cliente"><option value="">Todos los clientes</option><?php if ($clientCode !== '' && !in_array($clientCode, array_column($clientOptions, 'cliente_codigo'), true)): ?><option value="<?= e($clientCode) ?>" selected><?= e($clientCode) ?> (sin datos en esta carga)</option><?php endif; ?><?php foreach ($clientOptions as $option): ?><option value="<?= e($option['cliente_codigo']) ?>"<?= $clientCode === $option['cliente_codigo'] ? ' selected' : '' ?>><?= e($option['cliente_nombre'] . ' (' . $option['cliente_codigo'] . ')') ?></option><?php endforeach; ?></select>
             <small id="collections-client-help" class="sr-only" hidden>Selecciona un cliente de la lista o borra la búsqueda para ver todos.</small>
         </div>

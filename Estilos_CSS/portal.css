@@ -305,6 +305,8 @@ th { color: #536a73; }
 .collections-filter-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .collections-filter-form > label { min-width: 120px; }
 .collections-filter-form > .collections-client-filter { min-width: 0; flex: 1 1 240px; max-width: 420px; }
+.collections-client-search-control { position: relative; min-width: 0; }
+.collections-client-search-control > input:not([type=hidden]) { width: 100%; margin-top: 0; }
 .collections-filter-form button { min-height: 42px; }
 .collections-period { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
 .collections-period legend { margin-bottom: 7px; color: #354e57; font-size: 13px; font-weight: 600; }
