@@ -183,6 +183,7 @@ portalStart('BASC - Comercial');
         <?php if ($canEditDocument): ?><a href="basc-comercial.php?editar_documento=1#documento">Editar datos</a><?php endif; ?>
     </div>
 </div>
+<?php require __DIR__ . '/basc-comercial-dashboard.php'; ?>
 <?php if ($notice !== ''): ?><p class="notice" role="status"><?= e($notice) ?></p><?php endif; ?>
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 
@@ -236,7 +237,7 @@ portalStart('BASC - Comercial');
 <?php endif; ?>
 
 <section class="card clients-card" id="matriz">
-    <h2>Asociados de negocios · Clientes</h2>
+    <h2 id="clientes-registrados-title">Asociados de negocios · Clientes</h2>
     <p class="muted">0: sin clasificar · 1–2: no crítico · 3–5: crítico. La calificación se calcula también cuando faltan respuestas.</p>
     <?php if (!$clients): ?>
         <p class="muted">No hay clientes homologados activos.</p>
@@ -270,7 +271,7 @@ portalStart('BASC - Comercial');
                 <?php
                 $classification = criticidadBasc($client);
                 ?>
-                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-classification="<?= e($classification['key']) ?>">
+                <tr data-name="<?= e($client['razon_social']) ?>" data-ruc="<?= e($client['ruc']) ?>" data-certificate="<?= e($client['certificado']) ?>" data-year="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 4)) : '' ?>" data-month="<?= $client['fecha_registro'] !== null ? e(substr($client['fecha_registro'], 0, 7)) : '' ?>" data-classification="<?= e($classification['key']) ?>">
                     <td><?= $index + 1 ?></td>
                     <td class="basc-client-name"><?= e($client['razon_social']) ?></td>
                     <td><?= $client['ruc'] !== '' ? e($client['ruc']) : '—' ?></td>

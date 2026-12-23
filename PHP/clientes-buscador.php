@@ -36,6 +36,7 @@ rsort($years, SORT_NUMERIC);
         <label for="clients-search-classification">Criticidad:</label>
         <select id="clients-search-classification">
             <option value="">Todas</option>
+            <option value="sin_clasificar">Sin clasificar / En evaluación</option>
             <option value="critico">Crítico</option>
             <option value="no_critico">No crítico</option>
         </select>

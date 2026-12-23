@@ -187,9 +187,12 @@ if (portalShell && sidebarToggle) {
                 clientsSearchInput.value = "";
                 clientsSearchYear.value = dashboardYear;
                 if (clientsSearchState) clientsSearchState.value = "";
+                if (clientsSearchClassification) clientsSearchClassification.value = "";
 
                 if (kind === "state" && clientsSearchState) {
                     clientsSearchState.value = control.dataset.clientState || "";
+                } else if (kind === "classification" && clientsSearchClassification) {
+                    clientsSearchClassification.value = control.dataset.clientClassification || "";
                 } else if (kind === "type") {
                     dashboardFilter = { kind, value: control.dataset.clientType || "" };
                 } else if (kind === "month") {
