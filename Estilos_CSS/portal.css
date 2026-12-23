@@ -163,6 +163,12 @@ th { color: #536a73; }
 .manuals-view-actions a { color: #006d88; }
 .manuals-viewer { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; border-radius: 9px; background: #e5e7eb; }
 .manuals-viewer img { display: block; width: min(100%, 850px); height: auto; background: #fff; box-shadow: 0 2px 8px rgba(32,61,72,.15); user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.clients-register-card { padding: 0; overflow: hidden; }
+.clients-register-details > summary { display: flex; min-height: 92px; align-items: center; justify-content: center; gap: 12px; padding: 20px 24px; color: #203d48; background: #edf5f6; font-size: 18px; font-weight: 600; cursor: pointer; list-style: none; }
+.clients-register-details > summary::-webkit-details-marker { display: none; }
+.clients-register-chevron { width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; transition: transform 150ms ease; }
+.clients-register-details[open] .clients-register-chevron { transform: rotate(90deg); }
+.clients-register-body { padding: 24px; border-top: 1px solid #dde7e9; }
 .clients-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
 .clients-card .muted { margin: 12px 0 0; }
 .clients-card .clients-button-archive { background: #b42318; }
@@ -691,6 +697,9 @@ th { color: #536a73; }
     .users-header h1, .permissions-header h1, .clients-header h1 { font-size: 22px; }
     .basc-document-info { margin: 0; }
     .users-card, .permissions-card, .clients-card { padding: 18px; }
+    .clients-register-card { padding: 0; }
+    .clients-register-details > summary { justify-content: flex-start; min-height: 64px; font-size: 16px; }
+    .clients-register-body { padding: 18px; }
     .users-fields label, .users-fields button { flex: 1 1 100%; }
     .clients-search-bar input:not([type=checkbox]):not([type=hidden]) { flex-basis: 100%; }
     .clients-dashboard-heading, .clients-dashboard-period { width: 100%; }

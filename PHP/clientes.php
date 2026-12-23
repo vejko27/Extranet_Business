@@ -21,6 +21,7 @@ $notice = $_SESSION['clientes_notice'] ?? '';
 unset($_SESSION['clientes_notice']);
 $error = '';
 $editing = null;
+$registerOpen = is_string($_GET['registrar'] ?? null) && $_GET['registrar'] === '1';
 
 function clientPostString(string $name): string
 {
@@ -185,8 +186,13 @@ portalStart('Clientes');
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 
 <?php if ($editing || $canCreate): ?>
-<section class="card clients-card" id="registrar-cliente">
-    <h2><?= $editing ? 'Editar cliente' : 'Registrar cliente' ?></h2>
+<section class="card clients-card clients-register-card" id="registrar-cliente">
+    <details class="clients-register-details"<?= $editing || $error !== '' || $registerOpen ? ' open' : '' ?>>
+    <summary>
+        <span class="clients-register-chevron" aria-hidden="true"></span>
+        <?= $editing ? 'Editar cliente / Edit client' : 'Formulario de clientes / Client form' ?>
+    </summary>
+    <div class="clients-register-body">
     <form method="post">
         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
         <input type="hidden" name="accion" value="<?= $editing ? 'editar' : 'crear' ?>">
@@ -249,6 +255,8 @@ portalStart('Clientes');
         </div>
         <p class="muted">La razón social es obligatoria. No se permiten clientes con la misma razón social o RUC, incluso si están archivados. Si el estado es «Pendiente», indica también el motivo. El estado se selecciona manualmente.</p>
     </form>
+    </div>
+    </details>
 </section>
 <?php endif; ?>
 

@@ -44,7 +44,7 @@ rsort($years, SORT_NUMERIC);
         <label class="sr-only" for="clients-search-input">Buscar clientes</label>
         <input type="search" id="clients-search-input" placeholder="Buscar por razón social, RUC o certificado" autocomplete="off">
         <button type="submit" class="button-secondary">Buscar</button>
-        <?php if ($canCreate): ?><a class="button" href="clientes.php#registrar-cliente">+ Agregar cliente</a><?php endif; ?>
+        <?php if ($canCreate): ?><a class="button" href="clientes.php?registrar=1#registrar-cliente">+ Agregar cliente</a><?php endif; ?>
     </form>
     <p class="muted" id="clients-search-status" role="status" aria-live="polite"></p>
 </div>
