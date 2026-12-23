@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             cambiarFechaIngresoCobranzas($db, (int) $importId, $clientCode, $document, $date);
             $queryString = http_build_query($_GET);
-            header('Location: cobros-recurrentes.php' . ($queryString !== '' ? '?' . $queryString : '') . '#detalle-documentos', true, 303);
+            header('Location: cobros-recurrentes.php' . ($queryString !== '' ? '?' . $queryString : '') . '#pago-guardado', true, 303);
             exit;
         } catch (InvalidArgumentException $exception) {
             $error = $exception->getMessage();

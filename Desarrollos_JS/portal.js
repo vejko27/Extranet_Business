@@ -490,6 +490,22 @@ if (portalShell && sidebarToggle) {
         });
     });
 
+    document.querySelectorAll(".recurring-bank-date-form").forEach((form) => {
+        form.addEventListener("submit", () => {
+            try {
+                sessionStorage.setItem(paymentScrollKey, JSON.stringify({
+                    path: window.location.pathname,
+                    pageX: window.scrollX,
+                    pageY: window.scrollY,
+                    tableX: recurringTableScroll ? recurringTableScroll.scrollLeft : 0,
+                    tableY: recurringTableScroll ? recurringTableScroll.scrollTop : 0,
+                }));
+            } catch (error) {
+                console.warn("No se pudo guardar la posición de la fecha de ingreso.", error);
+            }
+        });
+    });
+
     document.querySelectorAll("form[data-confirm]").forEach((form) => {
         form.addEventListener("submit", (event) => {
             if (!window.confirm(form.dataset.confirm)) {
