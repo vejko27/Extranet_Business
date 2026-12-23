@@ -180,6 +180,7 @@ portalStart('Clientes');
         <p><?= $canCreate || $canEdit || $canArchive ? 'Consulta y administra' : 'Consulta' ?> los clientes del área comercial.</p>
     </div>
 </div>
+<?php require __DIR__ . '/clientes-dashboard.php'; ?>
 <?php if ($notice !== ''): ?><p class="notice" role="status"><?= e($notice) ?></p><?php endif; ?>
 <?php if ($error !== ''): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 

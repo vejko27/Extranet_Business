@@ -58,3 +58,66 @@ function clientBadge(string $value, array $options): void
     };
     echo '<span class="clients-badge ' . $class . '">' . e($options[$value] ?? $value) . '</span>';
 }
+
+function clientDashboardData(array $clients, ?int $year, DateTimeImmutable $reference): array
+{
+    $selectedClients = $year === null
+        ? $clients
+        : array_values(array_filter(
+            $clients,
+            static fn (array $client): bool => $client['fecha_registro'] !== null
+                && substr((string) $client['fecha_registro'], 0, 4) === (string) $year
+        ));
+    $statuses = ['homologado' => 0, 'pendiente' => 0, 'sin_indicar' => 0];
+    $types = ['nacional' => 0, 'exterior' => 0, 'sin_indicar' => 0];
+    $datedClients = 0;
+
+    foreach ($selectedClients as $client) {
+        $state = (string) ($client['estado'] ?? '');
+        $statuses[$state === 'homologado' || $state === 'pendiente' ? $state : 'sin_indicar']++;
+        $type = (string) ($client['tipo'] ?? '');
+        $types[$type === 'nacional' || $type === 'exterior' ? $type : 'sin_indicar']++;
+        if (!empty($client['fecha_registro'])) {
+            $datedClients++;
+        }
+    }
+
+    $months = [];
+    $monthStart = $year === null
+        ? $reference->modify('first day of this month')->modify('-11 months')
+        : (new DateTimeImmutable())->setDate($year, 1, 1)->setTime(0, 0);
+    for ($index = 0; $index < 12; $index++) {
+        $date = $monthStart->modify('+' . $index . ' months');
+        $months[$date->format('Y-m')] = [
+            'month_number' => (int) $date->format('n'),
+            'new' => 0,
+            'accumulated' => 0,
+        ];
+    }
+
+    $accumulated = 0;
+    $firstMonth = array_key_first($months);
+    foreach ($selectedClients as $client) {
+        $registeredAt = isset($client['fecha_registro']) ? (string) $client['fecha_registro'] : '';
+        $monthKey = substr($registeredAt, 0, 7);
+        if (isset($months[$monthKey])) {
+            $months[$monthKey]['new']++;
+        } elseif ($year === null && $firstMonth !== null && $registeredAt !== '' && $monthKey < $firstMonth) {
+            $accumulated++;
+        }
+    }
+    foreach ($months as &$month) {
+        $accumulated += $month['new'];
+        $month['accumulated'] = $accumulated;
+    }
+    unset($month);
+
+    return [
+        'total' => count($selectedClients),
+        'statuses' => $statuses,
+        'types' => $types,
+        'months' => array_values($months),
+        'dated_clients' => $datedClients,
+        'without_date' => count($selectedClients) - $datedClients,
+    ];
+}
