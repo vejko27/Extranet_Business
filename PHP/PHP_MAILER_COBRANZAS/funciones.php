@@ -61,7 +61,8 @@ function configuracionAlertasCobranzas(): array
 
 function clientesVencidosAlertasCobranzas(PDO $db, int $loadId): array
 {
-    $statement = $db->prepare("SELECT cliente_codigo, MIN(cliente_nombre) AS cliente_nombre,
+    $statement = $db->prepare("SELECT YEAR(vencimiento_documento) AS anio,
+        MONTH(vencimiento_documento) AS mes, cliente_codigo, MIN(cliente_nombre) AS cliente_nombre,
         MIN(vencimiento_documento) AS vencimiento_mas_antiguo,
         MAX(DATEDIFF(CURDATE(), vencimiento_documento)) AS dias_vencido,
         COUNT(DISTINCT documento) AS documentos,
@@ -77,14 +78,14 @@ function clientesVencidosAlertasCobranzas(PDO $db, int $loadId): array
                     AND ep.documento = d.documento
                     AND ep.estado_pago = 'Pagado'
             )
-        GROUP BY cliente_codigo
+        GROUP BY YEAR(vencimiento_documento), MONTH(vencimiento_documento), cliente_codigo
         HAVING deuda_pen > 0 OR deuda_usd > 0
-        ORDER BY dias_vencido DESC, cliente_nombre, cliente_codigo");
+        ORDER BY anio DESC, mes DESC, cliente_nombre, cliente_codigo");
     $statement->execute([$loadId]);
     return $statement->fetchAll();
 }
 
-function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, array $load): array
+function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, array $load, string $logoSource = 'cid:smart-business-logo'): array
 {
     $formattedDate = $date->format('d/m/Y');
     $totalPen = array_sum(array_map(static fn(array $client): float => (float) $client['deuda_pen'], $clients));
@@ -92,52 +93,88 @@ function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, ar
     $documentCount = array_sum(array_map(static fn(array $client): int => (int) $client['documentos'], $clients));
     $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-    $rows = '';
+    $monthNames = [
+        1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+        5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+        9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+    ];
+    $grouped = [];
     foreach ($clients as $client) {
-        $rows .= '<tr>'
-            . '<td>' . $escape($client['cliente_nombre']) . '<br><small>' . $escape($client['cliente_codigo']) . '</small></td>'
-            . '<td style="text-align:center">' . (int) $client['documentos'] . '</td>'
-            . '<td>' . (int) $client['dias_vencido'] . ' días<br><small>Desde ' . $escape((new DateTimeImmutable($client['vencimiento_mas_antiguo']))->format('d/m/Y')) . '</small></td>'
-            . '<td style="white-space:nowrap;text-align:right">S/ ' . number_format((float) $client['deuda_pen'], 2, '.', ',') . '</td>'
-            . '<td style="white-space:nowrap;text-align:right">US$ ' . number_format((float) $client['deuda_usd'], 2, '.', ',') . '</td>'
-            . '</tr>';
+        $grouped[(int) $client['anio']][(int) $client['mes']][] = $client;
+    }
+
+    $sections = '';
+    foreach ($grouped as $year => $months) {
+        $sections .= '<section style="margin-top:24px">'
+            . '<h2 style="margin:0 0 10px;padding:10px 14px;border-radius:8px;background:#00394a;color:#fff;font-size:19px">Año ' . $year . '</h2>';
+        foreach ($months as $month => $monthClients) {
+            $monthPen = array_sum(array_map(static fn(array $client): float => (float) $client['deuda_pen'], $monthClients));
+            $monthUsd = array_sum(array_map(static fn(array $client): float => (float) $client['deuda_usd'], $monthClients));
+            $monthDocuments = array_sum(array_map(static fn(array $client): int => (int) $client['documentos'], $monthClients));
+            $rows = '';
+            foreach ($monthClients as $client) {
+                $rows .= '<tr>'
+                    . '<td style="padding:11px 12px;border-bottom:1px solid #e4eaec"><strong>' . $escape($client['cliente_nombre']) . '</strong><br><span style="color:#63747b;font-size:12px">RUC/Código: ' . $escape($client['cliente_codigo']) . '</span></td>'
+                    . '<td style="padding:11px 12px;border-bottom:1px solid #e4eaec;text-align:center">' . (int) $client['documentos'] . '</td>'
+                    . '<td style="padding:11px 12px;border-bottom:1px solid #e4eaec"><strong>' . (int) $client['dias_vencido'] . ' días</strong><br><span style="color:#63747b;font-size:12px">Desde ' . $escape((new DateTimeImmutable($client['vencimiento_mas_antiguo']))->format('d/m/Y')) . '</span></td>'
+                    . '<td style="padding:11px 12px;border-bottom:1px solid #e4eaec;white-space:nowrap;text-align:right;color:#9c3d2e;font-weight:700">S/ ' . number_format((float) $client['deuda_pen'], 2, '.', ',') . '</td>'
+                    . '<td style="padding:11px 12px;border-bottom:1px solid #e4eaec;white-space:nowrap;text-align:right;color:#9c3d2e;font-weight:700">US$ ' . number_format((float) $client['deuda_usd'], 2, '.', ',') . '</td>'
+                    . '</tr>';
+            }
+            $sections .= '<h3 style="margin:14px 0 0;padding:9px 12px;border:1px solid #b8cbd1;border-bottom:0;border-radius:8px 8px 0 0;background:#e7f5f8;color:#00566c;font-size:15px">'
+                . $monthNames[$month] . ' · ' . count(array_unique(array_column($monthClients, 'cliente_codigo'))) . ' clientes · ' . $monthDocuments
+                . ' documentos · S/ ' . number_format($monthPen, 2, '.', ',') . ' · US$ ' . number_format($monthUsd, 2, '.', ',') . '</h3>'
+                . '<table role="presentation" style="width:100%;border:1px solid #b8cbd1;border-top:0;border-collapse:collapse;background:#fff;font-size:13px">'
+                . '<thead><tr style="background:#087f9d;color:#fff">'
+                . '<th style="padding:10px 12px;text-align:left">Cliente</th>'
+                . '<th style="padding:10px 12px">Documentos</th>'
+                . '<th style="padding:10px 12px;text-align:left">Antigüedad</th>'
+                . '<th style="padding:10px 12px;text-align:right">Soles</th>'
+                . '<th style="padding:10px 12px;text-align:right">Dólares</th>'
+                . '</tr></thead><tbody>' . $rows . '</tbody></table>';
+        }
+        $sections .= '</section>';
     }
 
     $subject = "Recordatorio semanal de Cobranzas vencidas - $formattedDate";
-    $html = '<!doctype html><html lang="es"><head><meta charset="UTF-8"></head><body style="margin:0;background:#f3f6f7;color:#203d48;font-family:Arial,sans-serif">'
+    $html = '<!doctype html><html lang="es"><head><meta charset="UTF-8"></head><body style="margin:0;background:#eef3f5;color:#203d48;font-family:Arial,sans-serif">'
         . '<div style="max-width:900px;margin:auto;padding:24px">'
-        . '<div style="padding:24px;border:1px solid #d5e0e3;border-radius:10px;background:#fff">'
-        . '<h1 style="margin:0 0 8px;color:#00394a;font-size:24px">Cobranzas con documentos vencidos</h1>'
-        . '<p style="margin:0 0 18px;color:#536a73">Recordatorio semanal generado el ' . $formattedDate . '.</p>'
-        . '<p><strong>' . count($clients) . '</strong> clientes · <strong>' . $documentCount . '</strong> documentos · '
-        . '<strong>S/ ' . number_format($totalPen, 2, '.', ',') . '</strong> · '
-        . '<strong>US$ ' . number_format($totalUsd, 2, '.', ',') . '</strong></p>'
+        . '<div style="padding:28px;border:1px solid #d5e0e3;border-radius:12px;background:#fff;box-shadow:0 4px 18px rgba(32,61,72,.08)">'
+        . '<div style="display:flex;align-items:center;gap:16px;padding-bottom:18px;border-bottom:3px solid #087f9d">'
+        . '<img src="' . $escape($logoSource) . '" alt="Smart Business Corporation" style="width:64px;height:64px;object-fit:contain">'
+        . '<div><div style="color:#006d88;font-size:12px;font-weight:700;letter-spacing:1px">SMART BUSINESS CORPORATION</div>'
+        . '<h1 style="margin:4px 0;color:#00394a;font-size:25px">Cobranzas vencidas</h1>'
+        . '<p style="margin:0;color:#63747b;font-size:13px">Recordatorio semanal · ' . $formattedDate . '</p></div></div>'
+        . '<div style="display:flex;flex-wrap:wrap;gap:10px;margin:20px 0">'
+        . '<div style="flex:1;min-width:120px;padding:12px;border-radius:8px;background:#eef8fa"><strong style="display:block;color:#006d88;font-size:20px">' . count(array_unique(array_column($clients, 'cliente_codigo'))) . '</strong><span style="color:#63747b;font-size:12px">Clientes vencidos</span></div>'
+        . '<div style="flex:1;min-width:120px;padding:12px;border-radius:8px;background:#eef8fa"><strong style="display:block;color:#006d88;font-size:20px">' . $documentCount . '</strong><span style="color:#63747b;font-size:12px">Documentos</span></div>'
+        . '<div style="flex:1;min-width:150px;padding:12px;border-radius:8px;background:#fff2ee"><strong style="display:block;color:#9c3d2e;font-size:20px">S/ ' . number_format($totalPen, 2, '.', ',') . '</strong><span style="color:#63747b;font-size:12px">Saldo en soles</span></div>'
+        . '<div style="flex:1;min-width:150px;padding:12px;border-radius:8px;background:#fff2ee"><strong style="display:block;color:#9c3d2e;font-size:20px">US$ ' . number_format($totalUsd, 2, '.', ',') . '</strong><span style="color:#63747b;font-size:12px">Saldo en dólares</span></div></div>'
         . '<p style="color:#63747b;font-size:13px">Carga considerada: ' . $escape($load['archivo'])
         . ' (reporte del ' . $escape((new DateTimeImmutable($load['desde']))->format('d/m/Y'))
         . ' al ' . $escape((new DateTimeImmutable($load['hasta']))->format('d/m/Y')) . ').</p>'
-        . '<table style="width:100%;border-collapse:collapse;font-size:13px">'
-        . '<thead><tr style="background:#006d88;color:#fff">'
-        . '<th style="padding:10px;text-align:left">Cliente</th>'
-        . '<th style="padding:10px">Documentos</th>'
-        . '<th style="padding:10px;text-align:left">Antigüedad</th>'
-        . '<th style="padding:10px;text-align:right">Soles</th>'
-        . '<th style="padding:10px;text-align:right">Dólares</th>'
-        . '</tr></thead><tbody style="border-bottom:1px solid #e4eaec">' . $rows . '</tbody></table>'
+        . $sections
         . '<p style="margin-top:20px;color:#b91c1c;font-size:13px">Este aviso incluye únicamente saldos positivos con fecha de vencimiento anterior a hoy y documentos que no estén marcados como pagados.</p>'
         . '</div><p style="color:#78878d;font-size:11px;text-align:center">Alerta automática de Extranet Smart Business.</p>'
         . '</div></body></html>';
 
     $textLines = ["Cobranzas con documentos vencidos - $formattedDate", ''];
-    foreach ($clients as $client) {
-        $textLines[] = sprintf(
-            '%s (%s): %d días, %d documento(s), S/ %s, US$ %s',
-            $client['cliente_nombre'],
-            $client['cliente_codigo'],
-            (int) $client['dias_vencido'],
-            (int) $client['documentos'],
-            number_format((float) $client['deuda_pen'], 2, '.', ','),
-            number_format((float) $client['deuda_usd'], 2, '.', ',')
-        );
+    foreach ($grouped as $year => $months) {
+        $textLines[] = "AÑO $year";
+        foreach ($months as $month => $monthClients) {
+            $textLines[] = '  ' . $monthNames[$month];
+            foreach ($monthClients as $client) {
+                $textLines[] = sprintf(
+                    '    %s (%s): %d días, %d documento(s), S/ %s, US$ %s',
+                    $client['cliente_nombre'],
+                    $client['cliente_codigo'],
+                    (int) $client['dias_vencido'],
+                    (int) $client['documentos'],
+                    number_format((float) $client['deuda_pen'], 2, '.', ','),
+                    number_format((float) $client['deuda_usd'], 2, '.', ',')
+                );
+            }
+        }
     }
 
     return ['subject' => $subject, 'html' => $html, 'text' => implode(PHP_EOL, $textLines)];
@@ -214,6 +251,15 @@ function enviarCorreoAlertasCobranzas(array $config, string $subject, string $ht
         throw new RuntimeException('No se pudo autenticar la aplicación de Cobranzas con Microsoft: ' . $detail);
     }
 
+    $logoPath = dirname(__DIR__, 2) . '/Logo/favicon-business.png';
+    if (!is_file($logoPath)) {
+        throw new RuntimeException('No se encontró el logotipo para la alerta de Cobranzas.');
+    }
+    $logoContent = file_get_contents($logoPath);
+    if ($logoContent === false) {
+        throw new RuntimeException('No se pudo leer el logotipo para la alerta de Cobranzas.');
+    }
+
     solicitudMicrosoftGraphAlertasCobranzas(
         'https://graph.microsoft.com/v1.0/users/' . rawurlencode($config['sender_email']) . '/sendMail',
         $tokenBody['access_token'],
@@ -228,6 +274,14 @@ function enviarCorreoAlertasCobranzas(array $config, string $subject, string $ht
                     static fn(string $email): array => ['emailAddress' => ['address' => $email]],
                     $config['recipient_emails']
                 ),
+                'attachments' => [[
+                    '@odata.type' => '#microsoft.graph.fileAttachment',
+                    'name' => 'smart-business-logo.png',
+                    'contentType' => 'image/png',
+                    'contentBytes' => base64_encode($logoContent),
+                    'contentId' => 'smart-business-logo',
+                    'isInline' => true,
+                ]],
             ],
             'saveToSentItems' => true,
         ]

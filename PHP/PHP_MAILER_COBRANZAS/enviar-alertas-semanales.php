@@ -26,6 +26,7 @@ try {
     }
 
     $clients = clientesVencidosAlertasCobranzas($db, (int) $load['id']);
+    $clientCount = count(array_unique(array_column($clients, 'cliente_codigo')));
     $documentCount = array_sum(array_map(static fn(array $client): int => (int) $client['documentos'], $clients));
     $mail = crearCorreoAlertasCobranzas($clients, $today, $load);
     if ($dryRun) {
@@ -33,7 +34,7 @@ try {
         echo "Carga: {$load['archivo']}\n";
         echo 'Semana: ' . $weekStart->format('Y-m-d') . "\n";
         echo 'Destinatarios: ' . implode(', ', $config['recipient_emails']) . "\n";
-        echo 'Clientes vencidos: ' . count($clients) . "\n";
+        echo "Clientes vencidos: $clientCount\n";
         echo "Documentos vencidos: $documentCount\n";
         echo $clients ? $mail['text'] . "\n" : "No hay clientes vencidos; no se enviaría correo.\n";
         exit(0);
@@ -43,7 +44,7 @@ try {
         (semana_inicio, clientes, documentos, destinatarios) VALUES (?, ?, ?, ?)');
     $insert->execute([
         $weekStart->format('Y-m-d'),
-        count($clients),
+        $clientCount,
         $documentCount,
         implode(',', $config['recipient_emails']),
     ]);
@@ -62,7 +63,7 @@ try {
     $update = $db->prepare('UPDATE cobranzas_alertas_email SET enviado = 1, enviado_en = NOW() WHERE id = ?');
     $update->execute([$alertId]);
     echo '[' . $today->format('Y-m-d H:i:s') . '] Alerta enviada a '
-        . implode(', ', $config['recipient_emails']) . ' con ' . count($clients) . " cliente(s) vencido(s).\n";
+        . implode(', ', $config['recipient_emails']) . " con $clientCount cliente(s) vencido(s).\n";
 } catch (Throwable $exception) {
     if ($db instanceof PDO && $alertId !== null) {
         try {
