@@ -67,6 +67,8 @@ assertAnalisisCobranzas((int) $analysis['documentos_cobrados'] === 2, 'El conteo
 assertAnalisisCobranzas(abs($analysis['tasa_cobranza'] - 36.363636) < 0.001, 'La tasa de cobranza es incorrecta.');
 assertAnalisisCobranzas((float) $analysis['aging']['atraso_31_60'] === 100.0, 'La antigüedad de 31 a 60 días es incorrecta.');
 assertAnalisisCobranzas((float) $analysis['clientes_deuda'][0]['deuda'] === 150.0, 'La concentración por cliente no está ordenada por deuda.');
+assertAnalisisCobranzas((int) $analysis['clientes_deuda'][0]['dias_vencidos_maximos'] === 40, 'Los días vencidos del cliente no usan el documento más antiguo.');
+assertAnalisisCobranzas((int) $analysis['clientes_deuda'][0]['anio_deuda'] === 2026, 'El año de deuda no usa el vencimiento más antiguo.');
 assertAnalisisCobranzas(abs($analysis['concentracion'] - 85.7142857) < 0.001, 'La concentración del cliente principal es incorrecta.');
 assertAnalisisCobranzas($analysis['clientes_deuda'][0]['potencial'] === 'alto', 'El cliente principal no quedó como potencial alto.');
 assertAnalisisCobranzas((int) $analysis['potenciales']['alto']['clientes'] === 1, 'La segmentación no separa el primer 50% del potencial.');

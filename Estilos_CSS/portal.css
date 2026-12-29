@@ -486,7 +486,7 @@ th { color: #536a73; }
 .analysis-aging-bar { height: 8px; overflow: hidden; border-radius: 999px; background: #e8eef1; }
 .analysis-aging-bar i { display: block; min-width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0b89a9, #54b8cf); }
 .analysis-overdue-clients .table-wrap { overflow-x: auto; }
-.analysis-clients-table { min-width: 560px; }
+.analysis-clients-table { min-width: 700px; }
 .analysis-clients-table th, .analysis-clients-table td { padding: 9px 8px; border-color: #edf1f2; font-size: 10px; }
 .analysis-clients-table th { background: #f8fafc; white-space: nowrap; }
 .analysis-clients-table td:first-child { width: 26px; color: #84949a; }

@@ -236,7 +236,7 @@ portalStart('Análisis de Cobranzas');
         </div>
         <div class="table-wrap">
             <table class="analysis-clients-table">
-                <thead><tr><th>#</th><th>Cliente</th><th>Saldo</th><th>Vencido</th><th>Mora</th></tr></thead>
+                <thead><tr><th>#</th><th>Cliente</th><th>Saldo</th><th>Vencido</th><th>Días vencidos</th><th>Año de deuda</th><th>Mora</th></tr></thead>
                 <tbody>
                 <?php foreach (array_slice($overdueClients, 0, 5) as $index => $client): ?>
                 <tr>
@@ -244,10 +244,12 @@ portalStart('Análisis de Cobranzas');
                     <td><strong><?= e($client['cliente_nombre']) ?></strong><small><?= e($client['cliente_codigo']) ?></small></td>
                     <td><?= e($money($client['deuda'])) ?></td>
                     <td class="analysis-overdue-amount"><?= e($money($client['vencido'])) ?></td>
+                    <td><?= (int) $client['dias_vencidos_maximos'] ?> día<?= (int) $client['dias_vencidos_maximos'] === 1 ? '' : 's' ?></td>
+                    <td><?= $client['anio_deuda'] === null ? '—' : (int) $client['anio_deuda'] ?></td>
                     <td><span class="analysis-badge analysis-badge-<?= $percent((float) $client['vencido'], (float) $client['deuda']) >= 50 ? 'danger' : 'normal' ?>"><?= number_format($percent((float) $client['vencido'], (float) $client['deuda']), 1) ?>%</span></td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$overdueClients): ?><tr><td colspan="5">No hay deuda pendiente.</td></tr><?php endif; ?>
+                <?php if (!$overdueClients): ?><tr><td colspan="7">No hay deuda pendiente.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>

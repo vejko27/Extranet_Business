@@ -547,12 +547,24 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
                 'documentos' => 0,
                 'deuda' => 0.0,
                 'vencido' => 0.0,
+                'dias_vencidos_maximos' => 0,
+                'anio_deuda' => null,
             ];
         }
         $clients[$clientCode]['documentos']++;
         $clients[$clientCode]['deuda'] += $balance;
         if ($days !== null && $days > 0) {
             $clients[$clientCode]['vencido'] += $balance;
+            $clients[$clientCode]['dias_vencidos_maximos'] = max(
+                $clients[$clientCode]['dias_vencidos_maximos'], $days
+            );
+            $dueDate = (string) ($document['vencimiento_documento'] ?? '');
+            if (preg_match('/\A[0-9]{4}-/', $dueDate) === 1) {
+                $dueYear = (int) substr($dueDate, 0, 4);
+                $clients[$clientCode]['anio_deuda'] = $clients[$clientCode]['anio_deuda'] === null
+                    ? $dueYear
+                    : min((int) $clients[$clientCode]['anio_deuda'], $dueYear);
+            }
         }
     }
 
