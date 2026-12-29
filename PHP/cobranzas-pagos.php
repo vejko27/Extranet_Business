@@ -45,8 +45,8 @@ foreach ($documents as $document) {
     if (!isset($clients[$code])) {
         $clients[$code] = ['documentos' => [], 'pen_centimos' => 0, 'usd_centimos' => 0];
     }
-    $penCentimos = (int) round((float) $document['saldo_pen'] * 100);
-    $usdCentimos = (int) round((float) $document['saldo_usd'] * 100);
+    $penCentimos = (int) round((float) $document['monto_pagado_pen'] * 100);
+    $usdCentimos = (int) round((float) $document['monto_pagado_usd'] * 100);
     $clients[$code]['documentos'][] = $document;
     $clients[$code]['pen_centimos'] += $penCentimos;
     $clients[$code]['usd_centimos'] += $usdCentimos;
@@ -94,10 +94,10 @@ portalStart('Reporte de pagos');
         <div>
             <h2>Resultados</h2>
             <p><?= count($clients) ?> cliente(s), <?= count($documents) ?> partida(s).</p>
-            <p>Solo documentos actualmente marcados «Pagado» con fecha de banco en el período.</p>
+            <p>Solo documentos marcados «Pagado» con fecha de banco en el período.</p>
         </div>
     </section>
-    <p class="statement-note">Los totales suman los saldos (S) de la última carga en la que apareció cada documento, por separado en soles y dólares; no representan importes confirmados recibidos en el banco. Un documento puede contener varias partidas. El estado y la fecha son los actuales y pueden cambiar; este reporte no es una auditoría histórica de cambios.</p>
+    <p class="statement-note">Si el documento sigue en la última carga, los totales suman el abono (A) reportado en ella. Si ya no aparece, se considera pagado por completo y se suma su cargo total. En ambos casos se muestran los importes por separado en soles y dólares. Un documento puede contener varias partidas. La ausencia se valida con la última carga completa.</p>
     <section class="statement-balances statement-no-print" aria-label="Totales de saldos reportados">
         <article class="statement-balance">
             <h2>Total general de saldos reportados</h2>
@@ -123,7 +123,7 @@ portalStart('Reporte de pagos');
                     <td><?= e($document['documento']) ?><?php if ($document['orden'] !== ''): ?><br><small>Orden: <?= e($document['orden']) ?></small><?php endif; ?></td>
                     <td><?= e($formatDate($document['emision'])) ?></td>
                     <td><?= e($formatDate($document['carga_creada_en'])) ?></td>
-                    <td class="statement-amounts"><span>C: <?= e(dineroCobranzas($document['cargo_pen'], 'PEN')) ?></span><span>A: <?= e(dineroCobranzas($document['abono_pen'], 'PEN')) ?></span><strong>S: <?= e(dineroCobranzas($document['saldo_pen'], 'PEN')) ?></strong></td>
+                    <td class="statement-amounts"><span>C: <?= e(dineroCobranzas($document['cargo_pen'], 'PEN')) ?></span><span>A: <?= e(dineroCobranzas($document['abono_pen'], 'PEN')) ?></span><strong>S: <?= e(dineroCobranzas($document['saldo_pen'], 'PEN')) ?></strong><?php if ((int) $document['pago_completo'] === 1): ?><small>Pago completo por ausencia</small><?php endif; ?></td>
                     <td class="statement-amounts"><span>C: <?= e(dineroCobranzas($document['cargo_usd'], 'USD')) ?></span><span>A: <?= e(dineroCobranzas($document['abono_usd'], 'USD')) ?></span><strong>S: <?= e(dineroCobranzas($document['saldo_usd'], 'USD')) ?></strong></td>
                 </tr>
                 <?php endforeach; ?>

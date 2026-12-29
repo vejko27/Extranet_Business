@@ -229,7 +229,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
 ?>
 <section class="collections-analysis" aria-labelledby="collections-analysis-title-<?= $currencyId ?>">
     <div class="collections-analysis-header">
-        <div><h2 id="collections-analysis-title-<?= $currencyId ?>">Análisis de la cartera</h2><p><?= e($periodLabel) ?> · <?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?> · Saldo pendiente de documentos no marcados como pagados; no descuenta saldos a favor.</p></div>
+        <div><h2 id="collections-analysis-title-<?= $currencyId ?>">Análisis de la cartera</h2><p><?= e($periodLabel) ?> · <?= $dashboardCurrency === 'PEN' ? 'Soles' : 'Dólares' ?> · Todo saldo pendiente del reporte; no descuenta saldos a favor.</p></div>
         <a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $dashboardCurrency])) ?>">Ver documentos de toda la carga</a>
     </div>
     <div class="collections-analysis-stats">
@@ -295,7 +295,7 @@ $maxClientDebt = $topClients ? (float) $topClients[0]['deuda'] : 1;
 ?>
 <section id="clientes-con-deuda-<?= $currencyId ?>" class="collections-panel collections-debt-list card">
     <h2>Clientes con deuda en soles y dólares (<?= $clientCount ?>)</h2>
-    <p>Importes positivos pendientes del período seleccionado, en orden alfabético y unificados por cliente. Se muestran ambas monedas, independientemente del filtro de los indicadores, sin convertirlas ni sumarlas. Los documentos marcados como pagados se excluyen y los saldos a favor no se descuentan.</p>
+    <p>Importes positivos pendientes del período seleccionado, en orden alfabético y unificados por cliente. Se muestran ambas monedas, independientemente del filtro de los indicadores, sin convertirlas ni sumarlas. Todo saldo positivo del reporte permanece pendiente hasta una carga posterior, y los saldos a favor no se descuentan.</p>
     <form method="get" action="#clientes-con-deuda-todos" class="contracts-search">
         <?php foreach (['anio' => $yearValue, 'mes' => $monthValue, 'moneda' => $currency, 'cliente' => $clientCode, 'carga' => $load['id']] as $key => $value): ?>
             <input type="hidden" name="<?= e($key) ?>" value="<?= e((string) $value) ?>">

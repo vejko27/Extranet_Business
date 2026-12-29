@@ -47,7 +47,7 @@ function etiquetasResumenCobranzas(): array
     return [
         'cargos' => 'Cargos originales (sin descontar abonos)',
         'abonos' => 'Abonos totales',
-        'saldo_neto' => 'Saldo positivo (sin pagos marcados)',
+        'saldo_neto' => 'Saldo positivo pendiente del reporte',
         'vencido' => 'Deudas vencidas (sin descontar saldo a favor)',
         'por_vencer' => 'Deudas por vencer (incluye hoy)',
         'sin_vencimiento' => 'Deudas sin fecha de vencimiento',
@@ -150,7 +150,15 @@ function clientesHistoricosCobranzas(PDO $db): array
 function documentosPagadosCobranzas(PDO $db, string $from, string $to, string $search, string $clientCode = ''): array
 {
     $sql = "SELECT d.cliente_codigo, d.cliente_nombre, d.documento, d.orden, d.emision,
-        d.cargo_pen, d.abono_pen, d.saldo_pen, d.cargo_usd, d.abono_usd, d.saldo_usd,
+        d.cargo_pen,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.abono_pen ELSE d.cargo_pen END AS abono_pen,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.saldo_pen ELSE 0 END AS saldo_pen,
+        d.cargo_usd,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.abono_usd ELSE d.cargo_usd END AS abono_usd,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.saldo_usd ELSE 0 END AS saldo_usd,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.abono_pen ELSE d.cargo_pen END AS monto_pagado_pen,
+        CASE WHEN ultima.importacion_id = carga_actual.id THEN d.abono_usd ELSE d.cargo_usd END AS monto_pagado_usd,
+        CASE WHEN ultima.importacion_id < carga_actual.id THEN 1 ELSE 0 END AS pago_completo,
         ep.fecha_ingreso, i.creado_en AS carga_creada_en
         FROM (
             SELECT d.cliente_codigo, d.documento, MAX(d.importacion_id) AS importacion_id
@@ -162,7 +170,8 @@ function documentosPagadosCobranzas(PDO $db, string $from, string $to, string $s
         JOIN cobranzas_documentos d ON d.cliente_codigo = ultima.cliente_codigo
             AND d.documento = ultima.documento AND d.importacion_id = ultima.importacion_id
         JOIN cobranzas_estados_pago ep ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
-        JOIN cobranzas_importaciones i ON i.id = d.importacion_id";
+        JOIN cobranzas_importaciones i ON i.id = d.importacion_id
+        CROSS JOIN (SELECT MAX(id) AS id FROM cobranzas_importaciones) carga_actual";
     $params = [$from, $to];
     $conditions = [];
     if ($search !== '') {
@@ -177,7 +186,7 @@ function documentosPagadosCobranzas(PDO $db, string $from, string $to, string $s
     if ($conditions) {
         $sql .= ' WHERE ' . implode(' AND ', $conditions);
     }
-    $sql .= ' ORDER BY d.cliente_codigo, d.documento, d.fila';
+    $sql .= ' ORDER BY d.cliente_codigo, d.documento, d.emision, d.orden';
     $statement = $db->prepare($sql);
     $statement->execute($params);
     return $statement->fetchAll();
@@ -388,9 +397,7 @@ function filtrosDetalleCobranzas(int $loadId, string $currency, ?string $start, 
     $conditions = [
         'cargos' => "cargo_$suffix <> 0",
         'abonos' => "abono_$suffix <> 0",
-        'saldo_neto' => "$balance > 0 AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
-            WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
-                AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = 'Pagado')",
+        'saldo_neto' => "$balance > 0",
         'vencido' => "$balance > 0 AND vencimiento_documento < CURDATE()",
         'por_vencer' => "$balance > 0 AND vencimiento_documento >= CURDATE()",
         'sin_vencimiento' => "$balance > 0 AND vencimiento_documento IS NULL",
@@ -407,23 +414,21 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     $charge = $currency === 'PEN' ? 'cargo_pen' : 'cargo_usd';
     $credit = $currency === 'PEN' ? 'abono_pen' : 'abono_usd';
     [$where, $params] = filtrosDocumentosCobranzas($loadId, $currency, $start, $end, $search, $state, '', $clientCode, $month);
-    $isPaid = "estado_pago = 'Pagado'";
-    $isUnpaid = "(estado_pago IS NULL OR estado_pago <> 'Pagado')";
     $sql = "SELECT COUNT(*) AS documentos,
-        COALESCE(SUM($charge), 0) - COALESCE(SUM(CASE WHEN $balance > 0 AND $isPaid THEN $balance ELSE 0 END), 0) AS cargos,
+        COALESCE(SUM($charge), 0) AS cargos,
         COALESCE(SUM($credit), 0) AS abonos,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid THEN $balance ELSE 0 END), 0) AS saldo_neto,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid THEN $balance ELSE 0 END), 0) AS deuda,
+        COALESCE(SUM(CASE WHEN $balance > 0 THEN $balance ELSE 0 END), 0) AS saldo_neto,
+        COALESCE(SUM(CASE WHEN $balance > 0 THEN $balance ELSE 0 END), 0) AS deuda,
         COALESCE(SUM(CASE WHEN $balance < 0 THEN -$balance ELSE 0 END), 0) AS favor,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento IS NULL THEN $balance ELSE 0 END), 0) AS sin_vencimiento,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento < CURDATE() THEN $balance ELSE 0 END), 0) AS vencido,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND vencimiento_documento >= CURDATE() THEN $balance ELSE 0 END), 0) AS por_vencer,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 1 AND 30 THEN $balance ELSE 0 END), 0) AS atraso_1_30,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 91 AND 180 THEN $balance ELSE 0 END), 0) AS atraso_91_180,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) > 180 THEN $balance ELSE 0 END), 0) AS atraso_mas_180,
-        COALESCE(SUM(CASE WHEN $balance > 0 AND $isUnpaid AND DATEDIFF(CURDATE(), vencimiento_documento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
+        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento IS NULL THEN $balance ELSE 0 END), 0) AS sin_vencimiento,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento < CURDATE() THEN $balance ELSE 0 END), 0) AS vencido,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND vencimiento_documento >= CURDATE() THEN $balance ELSE 0 END), 0) AS por_vencer,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 1 AND 30 THEN $balance ELSE 0 END), 0) AS atraso_1_30,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 31 AND 60 THEN $balance ELSE 0 END), 0) AS atraso_31_60,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 61 AND 90 THEN $balance ELSE 0 END), 0) AS atraso_61_90,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) BETWEEN 91 AND 180 THEN $balance ELSE 0 END), 0) AS atraso_91_180,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) > 180 THEN $balance ELSE 0 END), 0) AS atraso_mas_180,
+        COALESCE(SUM(CASE WHEN $balance > 0 AND DATEDIFF(CURDATE(), vencimiento_documento) > 90 THEN $balance ELSE 0 END), 0) AS atraso_mas_90
         FROM (
             SELECT d.*, ep.estado_pago
             FROM cobranzas_documentos d
@@ -508,11 +513,6 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
                 'pendiente' => 0.0,
             ];
         }
-        $isPaid = ($document['estado_pago'] ?? 'Pendiente') === 'Pagado';
-        if ($isPaid) {
-            continue;
-        }
-
         $analysis['pendiente'] += $balance;
         $analysis['documentos']++;
         if (isset($analysis['meses'][$monthKey])) {
@@ -569,11 +569,12 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
     }
 
     foreach ($paidDocuments as $document) {
-        $balance = (float) ($document[$balanceColumn] ?? 0);
-        if ($balance <= 0) {
+        $paidColumn = 'monto_pagado_' . $suffix;
+        $paidAmount = (float) ($document[$paidColumn] ?? $document[$balanceColumn] ?? 0);
+        if ($paidAmount <= 0) {
             continue;
         }
-        $analysis['cobrado'] += $balance;
+        $analysis['cobrado'] += $paidAmount;
         $analysis['documentos_cobrados']++;
         $paymentMonth = substr((string) ($document['fecha_ingreso'] ?? ''), 0, 7);
         if (preg_match('/\A[0-9]{4}-[0-9]{2}\z/', $paymentMonth) === 1) {
@@ -582,7 +583,7 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
                 'cobrado' => 0.0,
                 'pendiente' => 0.0,
             ];
-            $analysis['meses'][$paymentMonth]['cobrado'] += $balance;
+            $analysis['meses'][$paymentMonth]['cobrado'] += $paidAmount;
         }
     }
     $analysis['cartera'] = $analysis['cobrado'] + $analysis['pendiente'];
@@ -631,9 +632,6 @@ function clientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, ?stri
         SUM(CASE WHEN vencimiento_documento IS NULL THEN $balance ELSE 0 END) AS sin_vencimiento
         FROM cobranzas_documentos
         WHERE importacion_id = ? $periodCondition AND $balance > 0 $clientCondition
-            AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
-                WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
-                    AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = 'Pagado')
         GROUP BY cliente_codigo, cliente_nombre
         ORDER BY vencido DESC, deuda DESC, cliente_nombre, cliente_codigo");
     $params = [$loadId];
@@ -676,9 +674,6 @@ function clientesConDeudaUnificadaCobranzas(PDO $db, int $loadId, ?string $start
             SELECT cliente_codigo, cliente_nombre, documento, vencimiento_documento, ' . implode(', ', $selections) . '
             FROM cobranzas_documentos
             WHERE importacion_id = :base_load
-                AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
-                    WHERE ep.cliente_codigo = cobranzas_documentos.cliente_codigo
-                        AND ep.documento = cobranzas_documentos.documento AND ep.estado_pago = \'Pagado\')
         ) pendientes
         WHERE pendiente_pen > 0 OR pendiente_usd > 0
         GROUP BY cliente_codigo' . $having . '
@@ -722,9 +717,6 @@ function documentosClientesConDeudaCobranzas(PDO $db, int $loadId, string $curre
         JOIN (' . implode(' UNION ALL ', $selections) . ") seleccion
         ON d.cliente_codigo = seleccion.codigo $nameCondition
         WHERE d.importacion_id = ? AND (" . implode(' OR ', $conditions) . ")
-            AND NOT EXISTS (SELECT 1 FROM cobranzas_estados_pago ep
-                WHERE ep.cliente_codigo = d.cliente_codigo
-                    AND ep.documento = d.documento AND ep.estado_pago = 'Pagado')
         ORDER BY seleccion.indice, d.documento");
     $params[] = $loadId;
     array_push($params, ...$filterParams);

@@ -72,12 +72,6 @@ function clientesVencidosAlertasCobranzas(PDO $db, int $loadId): array
         WHERE importacion_id = ?
             AND vencimiento_documento < CURDATE()
             AND (saldo_pen > 0 OR saldo_usd > 0)
-            AND NOT EXISTS (
-                SELECT 1 FROM cobranzas_estados_pago ep
-                WHERE ep.cliente_codigo = d.cliente_codigo
-                    AND ep.documento = d.documento
-                    AND ep.estado_pago = 'Pagado'
-            )
         GROUP BY YEAR(vencimiento_documento), MONTH(vencimiento_documento), cliente_codigo
         HAVING deuda_pen > 0 OR deuda_usd > 0
         ORDER BY anio DESC, mes DESC, cliente_nombre, cliente_codigo");
@@ -169,7 +163,7 @@ function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, ar
         . '</tr></table></td></tr>'
         . '<tr><td style="padding:0 32px 28px">'
         . $sections
-        . '<p style="margin:20px 0 0;padding:12px 15px;border:1px solid #f5d49b;border-radius:8px;background:#fffbeb;color:#854d0e;font-size:12px;line-height:1.5">Este aviso incluye únicamente saldos positivos vencidos antes de hoy y documentos que no estén marcados como pagados.</p>'
+        . '<p style="margin:20px 0 0;padding:12px 15px;border:1px solid #f5d49b;border-radius:8px;background:#fffbeb;color:#854d0e;font-size:12px;line-height:1.5">Este aviso incluye todos los saldos positivos vencidos antes de hoy que continúen en la última carga.</p>'
         . '</td></tr>'
         . '<tr><td style="padding:14px 32px;border-top:1px solid #e4eaec;background:#f8fafb;color:#78878d;font-size:10px;text-align:center">Alerta automática de Extranet Smart Business · Generada el ' . $formattedDate . '</td></tr>'
         . '</table></td></tr></table></body></html>';
