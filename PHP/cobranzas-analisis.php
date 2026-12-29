@@ -24,6 +24,7 @@ if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
 $loads = [];
 $load = null;
 $clientOptions = [];
+$loadClientCount = 0;
 $years = [];
 $documents = [];
 $paidDocuments = [];
@@ -32,6 +33,8 @@ try {
     $loads = cargasCobranzas($db);
     $load = cargaCobranzas($loads, $_GET['carga'] ?? null);
     if ($load !== null) {
+        $loadClients = clientesCobranzas($db, (int) $load['id']);
+        $loadClientCount = count($loadClients);
         $clientOptions = clientesHistoricosCobranzas($db);
         $years = aniosCobranzas($db, (int) $load['id'], $currency);
         if ($year !== 'todos' && !in_array((int) $year, $years, true)) {
@@ -200,7 +203,7 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
     <article class="analysis-kpi analysis-kpi-green"><span aria-hidden="true">✓</span><div><h2>Cobrado / Collected</h2><strong><?= e($money($analysis['cobrado'])) ?></strong><small>Fecha de ingreso en banco / Bank receipt date · <?= (int) $analysis['documentos_cobrados'] ?> partidas / items</small></div></article>
     <article class="analysis-kpi analysis-kpi-orange"><span aria-hidden="true">↗</span><div><h2>Saldo pendiente / Outstanding</h2><strong><?= e($money($analysis['pendiente'])) ?></strong><small><?= (int) $analysis['documentos'] ?> documentos / documents</small></div></article>
     <article class="analysis-kpi analysis-kpi-red"><span aria-hidden="true">!</span><div><h2>Saldo vencido / Overdue</h2><strong><?= e($money($analysis['vencido'])) ?></strong><small><?= number_format($percent($overdue, $pending), 1) ?>% del pendiente / of outstanding</small></div></article>
-    <article class="analysis-kpi analysis-kpi-teal"><span aria-hidden="true">♟</span><div><h2>Clientes / Clients</h2><strong><?= (int) $analysis['clientes'] ?></strong><small>Con deuda positiva / With positive debt</small></div></article>
+    <article class="analysis-kpi analysis-kpi-teal"><span aria-hidden="true">♟</span><div><h2>Clientes en carga / Clients in load</h2><strong><?= $loadClientCount ?></strong><small><?= (int) $analysis['clientes'] ?> con deuda positiva <?= $currency ?> / with positive <?= $currency ?> debt</small></div></article>
     <article class="analysis-kpi analysis-kpi-purple"><span aria-hidden="true">▦</span><div><h2>Documentos / Documents</h2><strong><?= (int) $analysis['documentos'] ?></strong><small><?= (int) $analysis['documentos_cobrados'] ?> marcados pagados / marked paid</small></div></article>
     <article class="analysis-kpi analysis-kpi-gold"><span aria-hidden="true">◷</span><div><h2>Días de mora / Overdue days</h2><strong><?= number_format($analysis['dias_promedio'], 1) ?></strong><small>Promedio ponderado / Weighted average</small></div></article>
 </section>
