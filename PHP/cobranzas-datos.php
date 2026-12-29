@@ -436,6 +436,145 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     return $statement->fetch();
 }
 
+function documentosAnalisisCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null, ?string $clientCode = null): array
+{
+    [$where, $params] = filtrosDocumentosCobranzas(
+        $loadId, $currency, $start, $end, '', 'todos', '', $clientCode
+    );
+    $statement = $db->prepare("SELECT d.*, COALESCE(ep.estado_pago, 'Pendiente') AS estado_pago,
+        ep.fecha_ingreso, DATEDIFF(CURDATE(), d.vencimiento_documento) AS dias_vencidos
+        FROM (SELECT * FROM cobranzas_documentos WHERE $where) d
+        LEFT JOIN cobranzas_estados_pago ep
+            ON ep.cliente_codigo = d.cliente_codigo AND ep.documento = d.documento
+        ORDER BY d.cliente_nombre, d.cliente_codigo, d.documento, d.id");
+    $statement->execute($params);
+    return $statement->fetchAll();
+}
+
+function calcularAnalisisCobranzas(array $documents, string $currency): array
+{
+    if (!in_array($currency, ['PEN', 'USD'], true)) {
+        throw new InvalidArgumentException('Selecciona una moneda válida.');
+    }
+    $suffix = strtolower($currency);
+    $balanceColumn = 'saldo_' . $suffix;
+    $analysis = [
+        'cartera' => 0.0,
+        'cobrado' => 0.0,
+        'pendiente' => 0.0,
+        'vencido' => 0.0,
+        'por_vencer' => 0.0,
+        'sin_vencimiento' => 0.0,
+        'saldo_favor' => 0.0,
+        'documentos' => 0,
+        'documentos_cobrados' => 0,
+        'clientes' => 0,
+        'dias_promedio' => 0.0,
+        'dias_maximos' => 0,
+        'concentracion' => 0.0,
+        'tasa_cobranza' => 0.0,
+        'aging' => [
+            'por_vencer' => 0.0,
+            'atraso_1_30' => 0.0,
+            'atraso_31_60' => 0.0,
+            'atraso_61_90' => 0.0,
+            'atraso_91_180' => 0.0,
+            'atraso_mas_180' => 0.0,
+            'sin_vencimiento' => 0.0,
+        ],
+        'clientes_deuda' => [],
+        'meses' => [],
+    ];
+    $clients = [];
+    $weightedOverdueDays = 0.0;
+    foreach ($documents as $document) {
+        $balance = (float) ($document[$balanceColumn] ?? 0);
+        if ($balance <= 0) {
+            if ($balance < 0) {
+                $analysis['saldo_favor'] += -$balance;
+            }
+            continue;
+        }
+        $analysis['cartera'] += $balance;
+        $monthKey = substr((string) ($document['vencimiento_documento'] ?? $document['emision'] ?? ''), 0, 7);
+        if (!isset($analysis['meses'][$monthKey]) && preg_match('/\A[0-9]{4}-[0-9]{2}\z/', $monthKey) === 1) {
+            $analysis['meses'][$monthKey] = [
+                'key' => $monthKey,
+                'cobrado' => 0.0,
+                'pendiente' => 0.0,
+            ];
+        }
+        $isPaid = ($document['estado_pago'] ?? 'Pendiente') === 'Pagado';
+        if ($isPaid) {
+            $analysis['cobrado'] += $balance;
+            $analysis['documentos_cobrados']++;
+            if (isset($analysis['meses'][$monthKey])) {
+                $analysis['meses'][$monthKey]['cobrado'] += $balance;
+            }
+            continue;
+        }
+
+        $analysis['pendiente'] += $balance;
+        $analysis['documentos']++;
+        if (isset($analysis['meses'][$monthKey])) {
+            $analysis['meses'][$monthKey]['pendiente'] += $balance;
+        }
+        $days = $document['dias_vencidos'] === null ? null : (int) $document['dias_vencidos'];
+        if ($days === null) {
+            $analysis['sin_vencimiento'] += $balance;
+            $analysis['aging']['sin_vencimiento'] += $balance;
+        } elseif ($days <= 0) {
+            $analysis['por_vencer'] += $balance;
+            $analysis['aging']['por_vencer'] += $balance;
+        } else {
+            $analysis['vencido'] += $balance;
+            $weightedOverdueDays += $balance * $days;
+            $analysis['dias_maximos'] = max($analysis['dias_maximos'], $days);
+            $agingKey = match (true) {
+                $days <= 30 => 'atraso_1_30',
+                $days <= 60 => 'atraso_31_60',
+                $days <= 90 => 'atraso_61_90',
+                $days <= 180 => 'atraso_91_180',
+                default => 'atraso_mas_180',
+            };
+            $analysis['aging'][$agingKey] += $balance;
+        }
+
+        $clientCode = (string) ($document['cliente_codigo'] ?? '');
+        if (!isset($clients[$clientCode])) {
+            $clients[$clientCode] = [
+                'cliente_codigo' => $clientCode,
+                'cliente_nombre' => (string) ($document['cliente_nombre'] ?? $clientCode),
+                'documentos' => 0,
+                'deuda' => 0.0,
+                'vencido' => 0.0,
+            ];
+        }
+        $clients[$clientCode]['documentos']++;
+        $clients[$clientCode]['deuda'] += $balance;
+        if ($days !== null && $days > 0) {
+            $clients[$clientCode]['vencido'] += $balance;
+        }
+    }
+
+    $analysis['clientes'] = count($clients);
+    $analysis['dias_promedio'] = $analysis['vencido'] > 0
+        ? $weightedOverdueDays / $analysis['vencido'] : 0.0;
+    $analysis['tasa_cobranza'] = $analysis['cartera'] > 0
+        ? $analysis['cobrado'] / $analysis['cartera'] * 100 : 0.0;
+    usort($clients, static function (array $a, array $b): int {
+        return $b['deuda'] <=> $a['deuda']
+            ?: strcmp($a['cliente_nombre'], $b['cliente_nombre'])
+            ?: strcmp($a['cliente_codigo'], $b['cliente_codigo']);
+    });
+    $analysis['clientes_deuda'] = $clients;
+    if ($analysis['pendiente'] > 0 && $clients) {
+        $analysis['concentracion'] = (float) $clients[0]['deuda'] / $analysis['pendiente'] * 100;
+    }
+    ksort($analysis['meses']);
+    return $analysis;
+}
+
 function clientesConDeudaCobranzas(PDO $db, int $loadId, string $currency, ?string $start, ?string $end, ?string $clientCode = null, ?int $month = null): array
 {
     $balance = $currency === 'PEN' ? 'saldo_pen' : 'saldo_usd';
