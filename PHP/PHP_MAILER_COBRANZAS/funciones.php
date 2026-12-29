@@ -136,27 +136,43 @@ function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, ar
         $sections .= '</section>';
     }
 
+    $clientCount = count(array_unique(array_column($clients, 'cliente_codigo')));
     $subject = "Recordatorio semanal de Cobranzas vencidas - $formattedDate";
-    $html = '<!doctype html><html lang="es"><head><meta charset="UTF-8"></head><body style="margin:0;background:#eef3f5;color:#203d48;font-family:Arial,sans-serif">'
-        . '<div style="max-width:900px;margin:auto;padding:24px">'
-        . '<div style="padding:28px;border:1px solid #d5e0e3;border-radius:12px;background:#fff;box-shadow:0 4px 18px rgba(32,61,72,.08)">'
-        . '<div style="display:flex;align-items:center;gap:16px;padding-bottom:18px;border-bottom:3px solid #087f9d">'
-        . '<img src="' . $escape($logoSource) . '" alt="Smart Business Corporation" style="width:64px;height:64px;object-fit:contain">'
-        . '<div><div style="color:#006d88;font-size:12px;font-weight:700;letter-spacing:1px">SMART BUSINESS CORPORATION</div>'
-        . '<h1 style="margin:4px 0;color:#00394a;font-size:25px">Cobranzas vencidas</h1>'
-        . '<p style="margin:0;color:#63747b;font-size:13px">Recordatorio semanal · ' . $formattedDate . '</p></div></div>'
-        . '<div style="display:flex;flex-wrap:wrap;gap:10px;margin:20px 0">'
-        . '<div style="flex:1;min-width:120px;padding:12px;border-radius:8px;background:#eef8fa"><strong style="display:block;color:#006d88;font-size:20px">' . count(array_unique(array_column($clients, 'cliente_codigo'))) . '</strong><span style="color:#63747b;font-size:12px">Clientes vencidos</span></div>'
-        . '<div style="flex:1;min-width:120px;padding:12px;border-radius:8px;background:#eef8fa"><strong style="display:block;color:#006d88;font-size:20px">' . $documentCount . '</strong><span style="color:#63747b;font-size:12px">Documentos</span></div>'
-        . '<div style="flex:1;min-width:150px;padding:12px;border-radius:8px;background:#fff2ee"><strong style="display:block;color:#9c3d2e;font-size:20px">S/ ' . number_format($totalPen, 2, '.', ',') . '</strong><span style="color:#63747b;font-size:12px">Saldo en soles</span></div>'
-        . '<div style="flex:1;min-width:150px;padding:12px;border-radius:8px;background:#fff2ee"><strong style="display:block;color:#9c3d2e;font-size:20px">US$ ' . number_format($totalUsd, 2, '.', ',') . '</strong><span style="color:#63747b;font-size:12px">Saldo en dólares</span></div></div>'
-        . '<p style="color:#63747b;font-size:13px">Carga considerada: ' . $escape($load['archivo'])
-        . ' (reporte del ' . $escape((new DateTimeImmutable($load['desde']))->format('d/m/Y'))
-        . ' al ' . $escape((new DateTimeImmutable($load['hasta']))->format('d/m/Y')) . ').</p>'
+    $html = '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+        . '<body style="margin:0;padding:0;background:#eef3f6;color:#203d48;font-family:Arial,sans-serif">'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;background:#eef3f6;border-collapse:collapse">'
+        . '<tr><td align="center" style="padding:24px 12px">'
+        . '<table role="presentation" width="760" cellspacing="0" cellpadding="0" style="width:100%;max-width:760px;border-collapse:collapse;background:#fff;border:1px solid #d8e3e7;border-radius:14px;overflow:hidden">'
+        . '<tr><td style="padding:28px 32px 24px;border-top:6px solid #087f9d">'
+        . '<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr>'
+        . '<td width="66" valign="top" style="width:66px;padding-right:16px"><img src="' . $escape($logoSource) . '" alt="Smart Business Corporation" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:contain;border:0"></td>'
+        . '<td valign="middle"><div style="color:#087f9d;font-size:11px;font-weight:700;letter-spacing:1.4px">SMART BUSINESS CORPORATION</div>'
+        . '<h1 style="margin:4px 0 3px;color:#00394a;font-size:28px;line-height:1.15">Cobranzas vencidas</h1>'
+        . '<p style="margin:0;color:#536a73;font-size:13px">Reporte semanal · ' . $formattedDate . '</p></td>'
+        . '</tr></table></td></tr>'
+        . '<tr><td style="padding:0 32px 24px">'
+        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:8px 0">'
+        . '<tr>'
+        . '<td width="25%" style="width:25%;padding:16px 12px;border:1px solid #cfeaf0;border-radius:10px;background:#f0fbfd;vertical-align:top;text-align:center">'
+        . '<strong style="display:block;color:#006d88;font-size:23px;line-height:1">' . $clientCount . '</strong><span style="display:block;margin-top:7px;color:#536a73;font-size:11px;line-height:1.3">Clientes vencidos</span></td>'
+        . '<td width="25%" style="width:25%;padding:16px 12px;border:1px solid #cfeaf0;border-radius:10px;background:#f0fbfd;vertical-align:top;text-align:center">'
+        . '<strong style="display:block;color:#006d88;font-size:23px;line-height:1">' . $documentCount . '</strong><span style="display:block;margin-top:7px;color:#536a73;font-size:11px;line-height:1.3">Documentos pendientes</span></td>'
+        . '<td width="25%" style="width:25%;padding:16px 12px;border:1px solid #f2d2cc;border-radius:10px;background:#fff5f3;vertical-align:top;text-align:center">'
+        . '<strong style="display:block;color:#b42318;font-size:19px;line-height:1.2">S/ ' . number_format($totalPen, 2, '.', ',') . '</strong><span style="display:block;margin-top:7px;color:#6f7e84;font-size:11px;line-height:1.3">Saldo en soles</span></td>'
+        . '<td width="25%" style="width:25%;padding:16px 12px;border:1px solid #f2d2cc;border-radius:10px;background:#fff5f3;vertical-align:top;text-align:center">'
+        . '<strong style="display:block;color:#b42318;font-size:19px;line-height:1.2">US$ ' . number_format($totalUsd, 2, '.', ',') . '</strong><span style="display:block;margin-top:7px;color:#6f7e84;font-size:11px;line-height:1.3">Saldo en dólares</span></td>'
+        . '</tr></table></td></tr>'
+        . '<tr><td style="padding:0 32px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse"><tr>'
+        . '<td style="padding:13px 16px;border-left:4px solid #087f9d;background:#f4f8fa;color:#536a73;font-size:12px;line-height:1.5"><strong style="color:#203d48">Carga considerada:</strong> ' . $escape($load['archivo'])
+        . '<br>Reporte del ' . $escape((new DateTimeImmutable($load['desde']))->format('d/m/Y'))
+        . ' al ' . $escape((new DateTimeImmutable($load['hasta']))->format('d/m/Y')) . '</td>'
+        . '</tr></table></td></tr>'
+        . '<tr><td style="padding:0 32px 28px">'
         . $sections
-        . '<p style="margin-top:20px;color:#b91c1c;font-size:13px">Este aviso incluye únicamente saldos positivos con fecha de vencimiento anterior a hoy y documentos que no estén marcados como pagados.</p>'
-        . '</div><p style="color:#78878d;font-size:11px;text-align:center">Alerta automática de Extranet Smart Business.</p>'
-        . '</div></body></html>';
+        . '<p style="margin:20px 0 0;padding:12px 15px;border:1px solid #f5d49b;border-radius:8px;background:#fffbeb;color:#854d0e;font-size:12px;line-height:1.5">Este aviso incluye únicamente saldos positivos vencidos antes de hoy y documentos que no estén marcados como pagados.</p>'
+        . '</td></tr>'
+        . '<tr><td style="padding:14px 32px;border-top:1px solid #e4eaec;background:#f8fafb;color:#78878d;font-size:10px;text-align:center">Alerta automática de Extranet Smart Business · Generada el ' . $formattedDate . '</td></tr>'
+        . '</table></td></tr></table></body></html>';
 
     $textLines = ["Cobranzas con documentos vencidos - $formattedDate", ''];
     foreach ($grouped as $year => $months) {
