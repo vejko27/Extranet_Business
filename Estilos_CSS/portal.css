@@ -499,6 +499,9 @@ th { color: #536a73; }
 .analysis-potential > p { margin-bottom: 14px; }
 .analysis-potential-pyramid { display: flex; max-width: 360px; min-height: 155px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 auto; padding: 0; list-style: none; }
 .analysis-potential-pyramid li { display: grid; min-height: 44px; place-items: center; padding: 7px 12px; color: #fff; font-size: 10px; text-align: center; clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); }
+.analysis-potential-pyramid li a { display: grid; width: 100%; min-height: 44px; place-items: center; padding: 7px 12px; border-radius: inherit; color: inherit; text-decoration: none; }
+.analysis-potential-pyramid li:hover, .analysis-potential-pyramid li.is-selected { filter: brightness(.92); transform: translateY(-2px); }
+.analysis-potential-pyramid li:focus-within { outline: 3px solid #00394a; outline-offset: 3px; }
 .analysis-potential-pyramid strong, .analysis-potential-pyramid span, .analysis-potential-pyramid small { display: block; line-height: 1.2; }
 .analysis-potential-pyramid small { font-size: 9px; }
 .analysis-potential-alto { width: 62%; background: #16a36a; }
@@ -517,6 +520,10 @@ th { color: #536a73; }
 .analysis-potential-badge-alto { color: #166534; background: #dcfce7; }
 .analysis-potential-badge-medio { color: #92400e; background: #fef3c7; }
 .analysis-potential-badge-bajo { color: #1d4ed8; background: #dbeafe; }
+.analysis-potential-clients td a { color: #006d88; text-decoration: none; }
+.analysis-potential-clients td a:hover { text-decoration: underline; }
+.analysis-potential-filter { margin: -6px 0 12px !important; color: #536a73; font-size: 11px; }
+.analysis-potential-filter a { color: #006d88; font-weight: 600; }
 .analysis-donut-layout, .analysis-composition { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 36px); min-height: 175px; }
 .analysis-collection-donut, .analysis-composition-donut { display: grid; width: 154px; height: 154px; flex: 0 0 154px; place-items: center; border-radius: 50%; }
 .analysis-collection-donut { background: conic-gradient(#16a36a 0 var(--collected), #4a93e8 var(--collected) 360deg); }

@@ -10,12 +10,14 @@ $currency = $_GET['moneda'] ?? 'PEN';
 $year = $_GET['anio'] ?? date('Y');
 $monthValue = $_GET['mes'] ?? date('n');
 $clientCode = $_GET['cliente'] ?? '';
+$potentialLevel = $_GET['nivel_potencial'] ?? 'todos';
 if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
     || !is_string($year) || ($year !== 'todos'
         && (preg_match('/\A[0-9]{4}\z/', $year) !== 1 || (int) $year < 1000))
     || !is_string($monthValue) || ($monthValue !== 'todos'
         && (!ctype_digit($monthValue) || (int) $monthValue < 1 || (int) $monthValue > 12))
     || !is_string($clientCode) || mb_strlen($clientCode) > 100
+    || !is_string($potentialLevel) || !in_array($potentialLevel, ['todos', 'alto', 'medio', 'bajo'], true)
 ) {
     http_response_code(400);
     exit('Selecciona filtros válidos.');
@@ -136,6 +138,19 @@ usort($overdueClients, static function (array $a, array $b): int {
         ?: $b['deuda'] <=> $a['deuda']
         ?: strcmp($a['cliente_nombre'], $b['cliente_nombre']);
 });
+$potentialClients = array_values(array_filter(
+    $analysis['clientes_deuda'] ?? [],
+    static fn(array $client): bool => $potentialLevel === 'todos'
+        || ($client['potencial'] ?? '') === $potentialLevel
+));
+$potentialLabels = ['todos' => 'Todos los niveles', 'alto' => 'Nivel alto', 'medio' => 'Nivel medio', 'bajo' => 'Nivel bajo'];
+$potentialQuery = [
+    'carga' => $load['id'] ?? '',
+    'anio' => $year,
+    'mes' => $monthValue,
+    'moneda' => $currency,
+    'cliente' => $clientCode,
+];
 
 portalStart('Análisis de Cobranzas');
 ?>
@@ -265,10 +280,12 @@ portalStart('Análisis de Cobranzas');
             <?php foreach (['alto', 'medio', 'bajo'] as $level):
                 $potential = $analysis['potenciales'][$level];
             ?>
-            <li class="analysis-potential-<?= $level ?>">
+            <li class="analysis-potential-<?= $level ?><?= $potentialLevel === $level ? ' is-selected' : '' ?>">
+                <a href="?<?= e(http_build_query($potentialQuery + ['nivel_potencial' => $level])) ?>#clientes-potenciales" aria-current="<?= $potentialLevel === $level ? 'true' : 'false' ?>">
                 <strong><?= strtoupper($level) ?></strong>
                 <span><?= (int) $potential['clientes'] ?> cliente<?= (int) $potential['clientes'] === 1 ? '' : 's' ?> · <?= number_format($percent((float) $potential['deuda'], $pending), 1) ?>%</span>
                 <small><?= e($money($potential['deuda'])) ?></small>
+                </a>
             </li>
             <?php endforeach; ?>
         </ol>
@@ -292,25 +309,30 @@ portalStart('Análisis de Cobranzas');
         </div>
     </section>
 
-    <section class="analysis-panel analysis-potential-clients" aria-labelledby="analysis-potential-clients-title">
+    <section id="clientes-potenciales" class="analysis-panel analysis-potential-clients" aria-labelledby="analysis-potential-clients-title">
         <div class="analysis-panel-heading">
-            <h2 id="analysis-potential-clients-title">Clientes potenciales</h2>
+            <h2 id="analysis-potential-clients-title">Clientes potenciales: <?= e($potentialLabels[$potentialLevel]) ?> (<?= count($potentialClients) ?>)</h2>
             <a href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id'], 'anio' => $year, 'moneda' => $currency])) ?>">Ver cartera completa</a>
         </div>
+        <p class="analysis-potential-filter">Mostrando <?= count($potentialClients) ?> de <?= (int) $analysis['clientes'] ?> clientes con saldo pendiente.</p>
+        <?php if ($potentialLevel !== 'todos'): ?>
+        <p class="analysis-potential-filter"><strong>Nivel seleccionado:</strong> <?= e($potentialLabels[$potentialLevel]) ?></p>
+        <p class="analysis-potential-filter"><a href="?<?= e(http_build_query($potentialQuery)) ?>#clientes-potenciales">Ver todos los niveles</a> · <?= count($potentialClients) ?> cliente<?= count($potentialClients) === 1 ? '' : 's' ?> exactos</p>
+        <?php endif; ?>
         <div class="table-wrap">
             <table class="analysis-clients-table">
                 <thead><tr><th>#</th><th>Cliente</th><th>Saldo pendiente</th><th>Aporte</th><th>Nivel</th></tr></thead>
                 <tbody>
-                <?php foreach (array_slice($analysis['clientes_deuda'], 0, 5) as $index => $client): ?>
+                <?php foreach ($potentialClients as $index => $client): ?>
                 <tr>
                     <td><?= $index + 1 ?></td>
-                    <td><strong><?= e($client['cliente_nombre']) ?></strong><small><?= e($client['cliente_codigo']) ?></small></td>
+                    <td><a href="cobros-recurrentes.php?<?= e(http_build_query(['carga' => $load['id'], 'moneda' => $currency, 'buscar' => $client['cliente_codigo']])) ?>"><strong><?= e($client['cliente_nombre']) ?></strong></a><small><?= e($client['cliente_codigo']) ?></small></td>
                     <td><?= e($money($client['deuda'])) ?></td>
                     <td><?= number_format($percent((float) $client['deuda'], $pending), 1) ?>%</td>
                     <td><span class="analysis-potential-badge analysis-potential-badge-<?= e($client['potencial']) ?>"><?= e(ucfirst($client['potencial'])) ?></span></td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$analysis['clientes_deuda']): ?><tr><td colspan="5">No hay clientes potenciales.</td></tr><?php endif; ?>
+                <?php if (!$potentialClients): ?><tr><td colspan="5">No hay clientes potenciales en este nivel.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
