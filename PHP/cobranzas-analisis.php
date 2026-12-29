@@ -18,7 +18,7 @@ if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
     || !is_string($clientCode) || mb_strlen($clientCode) > 100
 ) {
     http_response_code(400);
-    exit('Selecciona filtros válidos. / Select valid filters.');
+    exit('Selecciona filtros válidos.');
 }
 
 $loads = [];
@@ -70,33 +70,33 @@ try {
 } catch (PDOException $exception) {
     error_log('Smart Business análisis de cobranzas: ' . $exception->getMessage());
     http_response_code(503);
-    exit('No fue posible consultar el análisis de cobranzas. / Could not load collection analysis.');
+    exit('No fue posible consultar el análisis de cobranzas.');
 }
 
 $monthLabels = [
-    1 => 'Ene / Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Abr / Apr',
-    5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago / Aug',
-    9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic / Dec',
+    1 => 'Ene', 2 => 'Feb', 3 => 'Mar', 4 => 'Abr',
+    5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+    9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic',
 ];
 $agingLabels = [
-    'por_vencer' => 'No vencida, incluye hoy / Not overdue, including today',
-    'atraso_1_30' => 'Vencida 1–30 días / 1–30 days overdue',
-    'atraso_31_60' => 'Vencida 31–60 días / 31–60 days overdue',
-    'atraso_61_90' => 'Vencida 61–90 días / 61–90 days overdue',
-    'atraso_91_180' => 'Vencida 91–180 días / 91–180 days overdue',
-    'atraso_mas_180' => 'Vencida más de 180 días / Over 180 days overdue',
-    'sin_vencimiento' => 'Sin fecha de vencimiento / No due date',
+    'por_vencer' => 'No vencida, incluye hoy',
+    'atraso_1_30' => 'Vencida de 1 a 30 días',
+    'atraso_31_60' => 'Vencida de 31 a 60 días',
+    'atraso_61_90' => 'Vencida de 61 a 90 días',
+    'atraso_91_180' => 'Vencida de 91 a 180 días',
+    'atraso_mas_180' => 'Vencida más de 180 días',
+    'sin_vencimiento' => 'Sin fecha de vencimiento',
 ];
 $money = static fn(mixed $value): string => dineroCobranzas($value, $currency);
 $percent = static fn(float $part, float $total): float => $total > 0 ? $part / $total * 100 : 0.0;
 $periodLabel = $year === 'todos'
     ? ($monthValue === 'todos'
-        ? 'Todos los años / All years'
-        : $monthLabels[(int) $monthValue] . ' de todos los años / across all years')
+        ? 'Todos los años'
+        : $monthLabels[(int) $monthValue] . ' de todos los años')
     : ($monthValue === 'todos'
         ? $year
         : $monthLabels[(int) $monthValue] . ' ' . $year);
-$selectedClientLabel = $clientCode === '' ? 'Todos los clientes / All clients' : $clientCode;
+$selectedClientLabel = $clientCode === '' ? 'Todos los clientes' : $clientCode;
 
 $trendMonths = [];
 if ($analysis !== null) {
@@ -135,20 +135,20 @@ usort($overdueClients, static function (array $a, array $b): int {
         ?: strcmp($a['cliente_nombre'], $b['cliente_nombre']);
 });
 
-portalStart('Análisis de Cobranzas / Collection Analysis');
+portalStart('Análisis de Cobranzas');
 ?>
 <div class="clients-header">
     <?php portalBrand(); ?>
     <div>
-        <h1>Análisis de Cobranzas / Collection Analysis</h1>
-        <p>Seguimiento gerencial de la cartera importada / Management overview of the imported portfolio.</p>
+        <h1>Análisis de Cobranzas</h1>
+        <p>Seguimiento gerencial de la cartera importada.</p>
     </div>
 </div>
 
-<section class="card analysis-filters" aria-label="Filtros del análisis / Analysis filters">
+<section class="card analysis-filters" aria-label="Filtros del análisis">
     <form method="get" class="analysis-filter-form">
         <?php if ($load !== null): ?>
-        <label>Carga / Load
+        <label>Carga
             <select name="carga">
                 <?php foreach ($loads as $item): ?>
                 <option value="<?= (int) $item['id'] ?>"<?= (int) $item['id'] === (int) $load['id'] ? ' selected' : '' ?>><?= e($item['creado_en'] . ' — ' . $item['archivo']) ?></option>
@@ -156,65 +156,65 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
             </select>
         </label>
         <?php endif; ?>
-        <label>Año / Year
+        <label>Año
             <select name="anio">
-                <option value="todos"<?= $year === 'todos' ? ' selected' : '' ?>>Todos / All</option>
+                <option value="todos"<?= $year === 'todos' ? ' selected' : '' ?>>Todos</option>
                 <?php foreach ($years as $optionYear): ?><option value="<?= (int) $optionYear ?>"<?= $year === (string) $optionYear ? ' selected' : '' ?>><?= (int) $optionYear ?></option><?php endforeach; ?>
             </select>
         </label>
-        <label>Mes / Month
+        <label>Mes
             <select name="mes">
-                <option value="todos"<?= $monthValue === 'todos' ? ' selected' : '' ?>>Todos / All</option>
+                <option value="todos"<?= $monthValue === 'todos' ? ' selected' : '' ?>>Todos</option>
                 <?php foreach ($monthLabels as $number => $label): ?><option value="<?= $number ?>"<?= $monthValue !== 'todos' && $number === (int) $monthValue ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
             </select>
         </label>
-        <label>Moneda / Currency
+        <label>Moneda
             <select name="moneda">
                 <option value="PEN"<?= $currency === 'PEN' ? ' selected' : '' ?>>Soles (PEN)</option>
                 <option value="USD"<?= $currency === 'USD' ? ' selected' : '' ?>>Dólares (USD)</option>
             </select>
         </label>
-        <label>Cliente / Client
+        <label>Cliente
             <select name="cliente">
-                <option value="">Todos los clientes / All clients</option>
+                <option value="">Todos los clientes</option>
                 <?php if ($clientCode !== '' && !in_array($clientCode, array_column($clientOptions, 'cliente_codigo'), true)): ?>
-                <option value="<?= e($clientCode) ?>" selected><?= e($clientCode) ?> (sin datos / no data)</option>
+                <option value="<?= e($clientCode) ?>" selected><?= e($clientCode) ?> (sin datos)</option>
                 <?php endif; ?>
                 <?php foreach ($clientOptions as $client): ?>
                 <option value="<?= e($client['cliente_codigo']) ?>"<?= $clientCode === $client['cliente_codigo'] ? ' selected' : '' ?>><?= e($client['cliente_nombre'] . ' (' . $client['cliente_codigo'] . ')') ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <button type="submit">Actualizar / Refresh</button>
+        <button type="submit">Actualizar</button>
     </form>
 </section>
 
 <?php if ($load === null): ?>
-<p class="collections-notice">Todavía no hay datos de cobranzas. Sube una cartera en <a href="cobros-recurrentes.php">Clientes por Cobrar</a>. / No collection data is available yet.</p>
+<p class="collections-notice">Todavía no hay datos de cobranzas. Sube una cartera en <a href="cobros-recurrentes.php">Clientes por Cobrar</a>.</p>
 <?php else: ?>
 <div class="analysis-context">
     <strong><?= e($periodLabel) ?> · <?= $currency ?> · <?= e($selectedClientLabel) ?></strong>
-    <span>Reporte / Report: <?= e($load['desde']) ?> → <?= e($load['hasta']) ?> · Carga / Load: <?= e($load['creado_en']) ?></span>
-    <span>El pendiente proviene de la carga seleccionada; lo cobrado usa la fecha de ingreso en banco, igual que el reporte de pagos. / Outstanding uses the selected load; collected uses bank receipt dates, matching the payments report.</span>
+    <span>Reporte: <?= e($load['desde']) ?> → <?= e($load['hasta']) ?> · Carga: <?= e($load['creado_en']) ?></span>
+    <span>El pendiente proviene de la carga seleccionada; lo cobrado usa la fecha de ingreso en banco, igual que el reporte de pagos.</span>
 </div>
 
-<section class="analysis-kpis" aria-label="Indicadores principales / Main indicators">
-    <article class="analysis-kpi analysis-kpi-blue"><span aria-hidden="true">$</span><div><h2>Cartera / Portfolio</h2><strong><?= e($money($analysis['cartera'])) ?></strong><small>Saldo positivo pagado + pendiente / Paid + outstanding positive balance</small></div></article>
-    <article class="analysis-kpi analysis-kpi-green"><span aria-hidden="true">✓</span><div><h2>Cobrado / Collected</h2><strong><?= e($money($analysis['cobrado'])) ?></strong><small>Fecha de ingreso en banco / Bank receipt date · <?= (int) $analysis['documentos_cobrados'] ?> partidas / items</small></div></article>
-    <article class="analysis-kpi analysis-kpi-orange"><span aria-hidden="true">↗</span><div><h2>Saldo pendiente / Outstanding</h2><strong><?= e($money($analysis['pendiente'])) ?></strong><small><?= (int) $analysis['documentos'] ?> documentos / documents</small></div></article>
-    <article class="analysis-kpi analysis-kpi-red"><span aria-hidden="true">!</span><div><h2>Saldo vencido / Overdue</h2><strong><?= e($money($analysis['vencido'])) ?></strong><small><?= number_format($percent($overdue, $pending), 1) ?>% del pendiente / of outstanding</small></div></article>
-    <article class="analysis-kpi analysis-kpi-teal"><span aria-hidden="true">♟</span><div><h2>Clientes en carga / Clients in load</h2><strong><?= $loadClientCount ?></strong><small><?= (int) $analysis['clientes'] ?> con deuda positiva <?= $currency ?> / with positive <?= $currency ?> debt</small></div></article>
-    <article class="analysis-kpi analysis-kpi-purple"><span aria-hidden="true">▦</span><div><h2>Documentos / Documents</h2><strong><?= (int) $analysis['documentos'] ?></strong><small><?= (int) $analysis['documentos_cobrados'] ?> marcados pagados / marked paid</small></div></article>
-    <article class="analysis-kpi analysis-kpi-gold"><span aria-hidden="true">◷</span><div><h2>Días de mora / Overdue days</h2><strong><?= number_format($analysis['dias_promedio'], 1) ?></strong><small>Promedio ponderado / Weighted average</small></div></article>
+<section class="analysis-kpis" aria-label="Indicadores principales">
+    <article class="analysis-kpi analysis-kpi-blue"><span aria-hidden="true"><?= $currency === 'PEN' ? 'S/' : 'US$' ?></span><div><h2>Total analizado</h2><strong><?= e($money($analysis['cartera'])) ?></strong><small>Cobrado del período + pendiente; no incluye saldos a favor</small></div></article>
+    <article class="analysis-kpi analysis-kpi-green"><span aria-hidden="true">✓</span><div><h2>Cobrado</h2><strong><?= e($money($analysis['cobrado'])) ?></strong><small>Fecha de ingreso en banco · <?= (int) $analysis['documentos_cobrados'] ?> partidas</small></div></article>
+    <article class="analysis-kpi analysis-kpi-orange"><span aria-hidden="true">↗</span><div><h2>Saldo pendiente</h2><strong><?= e($money($analysis['pendiente'])) ?></strong><small><?= (int) $analysis['documentos'] ?> documentos</small></div></article>
+    <article class="analysis-kpi analysis-kpi-red"><span aria-hidden="true">!</span><div><h2>Saldo vencido</h2><strong><?= e($money($analysis['vencido'])) ?></strong><small><?= number_format($percent($overdue, $pending), 1) ?>% del pendiente</small></div></article>
+    <article class="analysis-kpi analysis-kpi-teal"><span aria-hidden="true">♟</span><div><h2>Clientes en carga</h2><strong><?= $loadClientCount ?></strong><small><?= (int) $analysis['clientes'] ?> con deuda positiva en <?= $currency ?></small></div></article>
+    <article class="analysis-kpi analysis-kpi-purple"><span aria-hidden="true">▦</span><div><h2>Documentos</h2><strong><?= (int) $analysis['documentos'] ?></strong><small><?= (int) $analysis['documentos_cobrados'] ?> marcados como pagados</small></div></article>
+    <article class="analysis-kpi analysis-kpi-gold"><span aria-hidden="true">◷</span><div><h2>Días de mora</h2><strong><?= number_format($analysis['dias_promedio'], 1) ?></strong><small>Promedio ponderado</small></div></article>
 </section>
 
 <div class="analysis-grid">
     <section class="analysis-panel analysis-aging" aria-labelledby="analysis-aging-title">
         <div class="analysis-panel-heading">
-            <h2 id="analysis-aging-title">Antigüedad de la cartera / Aging receivables</h2>
+            <h2 id="analysis-aging-title">Antigüedad de la cartera</h2>
             <span><?= e($money($pending)) ?></span>
         </div>
-        <p>Distribución del saldo pendiente según vencimiento / Outstanding balance by due date.</p>
+        <p>Distribución del saldo pendiente según su vencimiento.</p>
         <div class="analysis-aging-table">
             <?php foreach ($agingLabels as $key => $label): ?>
             <div class="analysis-aging-row">
@@ -229,12 +229,12 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
 
     <section class="analysis-panel analysis-overdue-clients" aria-labelledby="analysis-clients-title">
         <div class="analysis-panel-heading">
-            <h2 id="analysis-clients-title">Clientes con mayor mora / Most overdue clients</h2>
-            <a href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id'], 'anio' => $year, 'moneda' => $currency, 'cliente' => $clientCode])) ?>">Ver cartera / View portfolio</a>
+            <h2 id="analysis-clients-title">Clientes con mayor mora</h2>
+            <a href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id'], 'anio' => $year, 'moneda' => $currency, 'cliente' => $clientCode])) ?>">Ver cartera</a>
         </div>
         <div class="table-wrap">
             <table class="analysis-clients-table">
-                <thead><tr><th>#</th><th>Cliente / Client</th><th>Saldo / Balance</th><th>Vencido / Overdue</th><th>Antigüedad / Aging</th></tr></thead>
+                <thead><tr><th>#</th><th>Cliente</th><th>Saldo</th><th>Vencido</th><th>Mora</th></tr></thead>
                 <tbody>
                 <?php foreach (array_slice($overdueClients, 0, 5) as $index => $client): ?>
                 <tr>
@@ -245,79 +245,79 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
                     <td><span class="analysis-badge analysis-badge-<?= $percent((float) $client['vencido'], (float) $client['deuda']) >= 50 ? 'danger' : 'normal' ?>"><?= number_format($percent((float) $client['vencido'], (float) $client['deuda']), 1) ?>%</span></td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$overdueClients): ?><tr><td colspan="5">No hay deuda pendiente / No outstanding debt.</td></tr><?php endif; ?>
+                <?php if (!$overdueClients): ?><tr><td colspan="5">No hay deuda pendiente.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
     </section>
 
     <section class="analysis-panel" aria-labelledby="analysis-income-title">
-        <div class="analysis-panel-heading"><h2 id="analysis-income-title">Cobranza del período / Period collection</h2></div>
+        <div class="analysis-panel-heading"><h2 id="analysis-income-title">Cobranza del período</h2></div>
         <div class="analysis-donut-layout">
             <div class="analysis-collection-donut<?= $analysis['cartera'] <= 0 ? ' analysis-donut-empty' : '' ?>" style="--collected: <?= number_format($collectionDegrees, 3, '.', '') ?>deg" role="img" aria-label="Cobrado <?= e($money($analysis['cobrado'])) ?>; pendiente <?= e($money($pending)) ?>">
-                <span><strong><?= number_format($analysis['tasa_cobranza'], 1) ?>%</strong><small>Cobrado / Collected</small></span>
+                <span><strong><?= number_format($analysis['tasa_cobranza'], 1) ?>%</strong><small>Cobrado</small></span>
             </div>
             <dl class="analysis-legend">
-                <div><dt><i class="analysis-dot-green"></i>Cobrado / Collected</dt><dd><?= e($money($analysis['cobrado'])) ?></dd></div>
-                <div><dt><i class="analysis-dot-blue"></i>Pendiente / Outstanding</dt><dd><?= e($money($pending)) ?></dd></div>
-                <div><dt><i class="analysis-dot-gray"></i>Saldo a favor / Credit balance</dt><dd><?= e($money($analysis['saldo_favor'])) ?></dd></div>
+                <div><dt><i class="analysis-dot-green"></i>Cobrado</dt><dd><?= e($money($analysis['cobrado'])) ?></dd></div>
+                <div><dt><i class="analysis-dot-blue"></i>Pendiente</dt><dd><?= e($money($pending)) ?></dd></div>
+                <div><dt><i class="analysis-dot-gray"></i>Saldo a favor</dt><dd><?= e($money($analysis['saldo_favor'])) ?></dd></div>
             </dl>
         </div>
     </section>
 
     <section class="analysis-panel" aria-labelledby="analysis-aging-shape-title">
-        <div class="analysis-panel-heading"><h2 id="analysis-aging-shape-title">Composición del pendiente / Outstanding mix</h2></div>
+        <div class="analysis-panel-heading"><h2 id="analysis-aging-shape-title">Composición del pendiente</h2></div>
         <div class="analysis-composition">
             <div class="analysis-composition-donut<?= $pending <= 0 ? ' analysis-donut-empty' : '' ?>" style="--overdue: <?= number_format($overdueDegrees, 3, '.', '') ?>deg; --current: <?= number_format($currentDegrees, 3, '.', '') ?>deg" role="img">
-                <span><strong><?= e($money($pending)) ?></strong><small>Total pendiente / Total outstanding</small></span>
+                <span><strong><?= e($money($pending)) ?></strong><small>Total pendiente</small></span>
             </div>
             <ul class="analysis-composition-list">
-                <li><i class="analysis-dot-red"></i><span>Vencido / Overdue</span><strong><?= number_format($percent($overdue, $pending), 1) ?>%</strong></li>
-                <li><i class="analysis-dot-blue"></i><span>No vencido / Current</span><strong><?= number_format($percent($currentDebt, $pending), 1) ?>%</strong></li>
-                <li><i class="analysis-dot-gold"></i><span>Sin fecha / No due date</span><strong><?= number_format($percent($noDueDate, $pending), 1) ?>%</strong></li>
+                <li><i class="analysis-dot-red"></i><span>Vencido</span><strong><?= number_format($percent($overdue, $pending), 1) ?>%</strong></li>
+                <li><i class="analysis-dot-blue"></i><span>No vencido</span><strong><?= number_format($percent($currentDebt, $pending), 1) ?>%</strong></li>
+                <li><i class="analysis-dot-gold"></i><span>Sin fecha</span><strong><?= number_format($percent($noDueDate, $pending), 1) ?>%</strong></li>
             </ul>
         </div>
     </section>
 
     <section class="analysis-panel analysis-trend" aria-labelledby="analysis-trend-title">
         <div class="analysis-panel-heading">
-            <h2 id="analysis-trend-title">Evolución de la cartera / Portfolio trend</h2>
-            <span>Cobrado por ingreso en banco; pendiente por vencimiento / Collected by bank date; outstanding by due date</span>
+            <h2 id="analysis-trend-title">Evolución de la cartera</h2>
+            <span>Cobrado según ingreso en banco; pendiente según vencimiento</span>
         </div>
-        <div class="analysis-chart-legend"><span><i class="analysis-dot-green"></i>Cobrado / Collected</span><span><i class="analysis-dot-blue"></i>Pendiente / Outstanding</span></div>
-        <div class="analysis-trend-bars" role="img" aria-label="Cobrado y pendiente por mes / Collected and outstanding by month">
+        <div class="analysis-chart-legend"><span><i class="analysis-dot-green"></i>Cobrado</span><span><i class="analysis-dot-blue"></i>Pendiente</span></div>
+        <div class="analysis-trend-bars" role="img" aria-label="Cobrado y pendiente por mes">
             <?php foreach ($trendMonths as $trendMonth):
                 $monthNumber = (int) substr($trendMonth['key'], 5, 2);
                 $trendTotal = (float) $trendMonth['cobrado'] + (float) $trendMonth['pendiente'];
             ?>
-            <div class="analysis-trend-month" title="<?= e($trendMonth['key'] . ': ' . $money($trendMonth['cobrado']) . ' cobrado / collected, ' . $money($trendMonth['pendiente']) . ' pendiente / outstanding') ?>">
+            <div class="analysis-trend-month" title="<?= e($trendMonth['key'] . ': ' . $money($trendMonth['cobrado']) . ' cobrado, ' . $money($trendMonth['pendiente']) . ' pendiente') ?>">
                 <div><i class="analysis-trend-collected" style="height: <?= number_format((float) $trendMonth['cobrado'] / $maxTrend * 100, 2, '.', '') ?>%"></i><i class="analysis-trend-pending" style="height: <?= number_format((float) $trendMonth['pendiente'] / $maxTrend * 100, 2, '.', '') ?>%"></i></div>
                 <small><?= e($monthLabels[$monthNumber] ?? $trendMonth['key']) ?></small>
                 <span class="sr-only"><?= e($money($trendTotal)) ?></span>
             </div>
             <?php endforeach; ?>
-            <?php if (!$trendMonths): ?><p class="analysis-empty">Sin datos para mostrar / No data to display.</p><?php endif; ?>
+            <?php if (!$trendMonths): ?><p class="analysis-empty">Sin datos para mostrar.</p><?php endif; ?>
         </div>
     </section>
 
     <aside class="analysis-panel analysis-alerts" aria-labelledby="analysis-alerts-title">
-        <div class="analysis-panel-heading"><h2 id="analysis-alerts-title">Indicadores clave / Key indicators</h2></div>
+        <div class="analysis-panel-heading"><h2 id="analysis-alerts-title">Indicadores clave</h2></div>
         <ul>
             <li class="<?= $percent($overdue, $pending) >= 40 ? 'analysis-alert-danger' : 'analysis-alert-success' ?>">
                 <span aria-hidden="true"><?= $percent($overdue, $pending) >= 40 ? '!' : '✓' ?></span>
-                <div><strong>Tasa de mora / Overdue rate: <?= number_format($percent($overdue, $pending), 1) ?>%</strong><small><?= e($money($overdue)) ?> del saldo pendiente está vencido / of outstanding is overdue.</small></div>
+                <div><strong>Tasa de mora: <?= number_format($percent($overdue, $pending), 1) ?>%</strong><small><?= e($money($overdue)) ?> del saldo pendiente está vencido.</small></div>
             </li>
             <li class="<?= $analysis['dias_promedio'] > 30 ? 'analysis-alert-danger' : 'analysis-alert-warning' ?>">
                 <span aria-hidden="true">◷</span>
-                <div><strong><?= number_format($analysis['dias_promedio'], 1) ?> días promedio / average days</strong><small>La antigüedad máxima es <?= (int) $analysis['dias_maximos'] ?> días / Maximum aging is <?= (int) $analysis['dias_maximos'] ?> days.</small></div>
+                <div><strong><?= number_format($analysis['dias_promedio'], 1) ?> días promedio</strong><small>La antigüedad máxima es de <?= (int) $analysis['dias_maximos'] ?> días.</small></div>
             </li>
             <li class="<?= $analysis['concentracion'] > 30 ? 'analysis-alert-warning' : 'analysis-alert-success' ?>">
                 <span aria-hidden="true">♟</span>
-                <div><strong>Concentración / Concentration: <?= number_format($analysis['concentracion'], 1) ?>%</strong><small>Porcentaje del pendiente concentrado en el cliente principal / Largest client's share of outstanding.</small></div>
+                <div><strong>Concentración: <?= number_format($analysis['concentracion'], 1) ?>%</strong><small>Porcentaje del pendiente concentrado en el cliente principal.</small></div>
             </li>
             <li class="analysis-alert-neutral">
                 <span aria-hidden="true">i</span>
-                <div><strong><?= e($money($analysis['sin_vencimiento'])) ?> sin fecha / without date</strong><small>Revise estos documentos para completar su vencimiento / Review these documents and complete due dates.</small></div>
+                <div><strong><?= e($money($analysis['sin_vencimiento'])) ?> sin fecha</strong><small>Revise estos documentos para completar su vencimiento.</small></div>
             </li>
         </ul>
     </aside>

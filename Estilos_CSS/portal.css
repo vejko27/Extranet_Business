@@ -458,7 +458,7 @@ th { color: #536a73; }
 .analysis-context strong { width: 100%; color: #203d48; font-size: 13px; }
 .analysis-kpis { display: grid; grid-template-columns: repeat(7, minmax(145px, 1fr)); gap: 12px; margin-top: 12px; }
 .analysis-kpi { display: flex; min-width: 0; min-height: 112px; align-items: center; gap: 12px; padding: 16px; overflow: hidden; border: 1px solid; border-radius: 12px; box-shadow: 0 2px 10px rgba(32,61,72,.05); }
-.analysis-kpi > span { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.75); font-size: 20px; font-weight: 800; }
+.analysis-kpi > span { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.75); font-size: 12px; font-weight: 800; }
 .analysis-kpi > div { min-width: 0; }
 .analysis-kpi h2, .analysis-kpi strong, .analysis-kpi small { display: block; margin: 0; overflow-wrap: anywhere; }
 .analysis-kpi h2 { color: #526a73; font-size: 11px; font-weight: 600; }

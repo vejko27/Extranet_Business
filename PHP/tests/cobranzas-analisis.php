@@ -54,7 +54,7 @@ $paidDocuments = [
     ],
 ];
 $analysis = calcularAnalisisCobranzas($documents, 'PEN', $paidDocuments);
-assertAnalisisCobranzas((float) $analysis['cartera'] === 275.0, 'La cartera no combina cobrado histórico y pendiente actual.');
+assertAnalisisCobranzas((float) $analysis['cartera'] === 275.0, 'El total analizado no combina cobrado histórico y pendiente actual.');
 assertAnalisisCobranzas((float) $analysis['cobrado'] === 100.0, 'El cobrado no usa el reporte histórico por fecha de banco.');
 assertAnalisisCobranzas((float) $analysis['pendiente'] === 175.0, 'El pendiente incluye documentos pagados.');
 assertAnalisisCobranzas((float) $analysis['vencido'] === 100.0, 'La mora no separa los importes vencidos.');

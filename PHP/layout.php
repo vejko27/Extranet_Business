@@ -148,7 +148,7 @@ function portalStart(string $title): void
                     </summary>
                     <div class="sidebar-submenu">
                         <?php sidebarLink('cobranzas.php', 'Dashboard', 'D', $page === 'cobranzas.php'); ?>
-                        <?php sidebarLink('cobranzas-analisis.php', 'Análisis de Cobranzas / Collection Analysis', 'A', $page === 'cobranzas-analisis.php'); ?>
+                        <?php sidebarLink('cobranzas-analisis.php', 'Análisis de Cobranzas', 'A', $page === 'cobranzas-analisis.php'); ?>
                         <?php sidebarLink('cobros-recurrentes.php', 'Clientes por Cobrar', 'C', $page === 'cobros-recurrentes.php'); ?>
                         <?php sidebarLink('cobranzas-revision.php?historial=1', 'Historial de cargas', 'H', $page === 'cobranzas-revision.php'); ?>
                         <?php sidebarLink('cobranzas-pagos.php', 'Reporte de pagos', 'P', $page === 'cobranzas-pagos.php'); ?>
