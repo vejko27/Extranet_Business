@@ -7,11 +7,14 @@ require __DIR__ . '/cobranzas-datos.php';
 exigirPermiso('Cobranzas', 'ver');
 
 $currency = $_GET['moneda'] ?? 'PEN';
-$year = $_GET['anio'] ?? 'todos';
+$year = $_GET['anio'] ?? date('Y');
+$monthValue = $_GET['mes'] ?? date('n');
 $clientCode = $_GET['cliente'] ?? '';
 if (!is_string($currency) || !in_array($currency, ['PEN', 'USD'], true)
     || !is_string($year) || ($year !== 'todos'
         && (preg_match('/\A[0-9]{4}\z/', $year) !== 1 || (int) $year < 1000))
+    || !is_string($monthValue) || ($monthValue !== 'todos'
+        && (!ctype_digit($monthValue) || (int) $monthValue < 1 || (int) $monthValue > 12))
     || !is_string($clientCode) || mb_strlen($clientCode) > 100
 ) {
     http_response_code(400);
@@ -23,12 +26,13 @@ $load = null;
 $clientOptions = [];
 $years = [];
 $documents = [];
+$paidDocuments = [];
 $analysis = null;
 try {
     $loads = cargasCobranzas($db);
     $load = cargaCobranzas($loads, $_GET['carga'] ?? null);
     if ($load !== null) {
-        $clientOptions = clientesCobranzas($db, (int) $load['id']);
+        $clientOptions = clientesHistoricosCobranzas($db);
         $years = aniosCobranzas($db, (int) $load['id'], $currency);
         if ($year !== 'todos' && !in_array((int) $year, $years, true)) {
             $years[] = (int) $year;
@@ -36,10 +40,26 @@ try {
         }
         $start = $year === 'todos' ? null : $year . '-01-01';
         $end = $year === 'todos' ? null : ((int) $year + 1) . '-01-01';
+        if ($year !== 'todos' && $monthValue !== 'todos') {
+            $start = sprintf('%04d-%02d-01', (int) $year, (int) $monthValue);
+            $end = (new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+        }
         $documents = documentosAnalisisCobranzas(
-            $db, (int) $load['id'], $currency, $start, $end, $clientCode === '' ? null : $clientCode
+            $db, (int) $load['id'], $currency, $start, $end, $clientCode === '' ? null : $clientCode,
+            $year === 'todos' && $monthValue !== 'todos' ? (int) $monthValue : null
         );
-        $analysis = calcularAnalisisCobranzas($documents, $currency);
+        $allPaidDocuments = documentosPagadosCobranzas(
+            $db, '1000-01-01', '9999-12-31', '', $clientCode
+        );
+        $paidDocuments = array_values(array_filter(
+            $allPaidDocuments,
+            static function (array $document) use ($year, $monthValue): bool {
+                $paymentDate = (string) ($document['fecha_ingreso'] ?? '');
+                return ($year === 'todos' || substr($paymentDate, 0, 4) === $year)
+                    && ($monthValue === 'todos' || (int) substr($paymentDate, 5, 2) === (int) $monthValue);
+            }
+        ));
+        $analysis = calcularAnalisisCobranzas($documents, $currency, $paidDocuments);
     }
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
@@ -66,19 +86,29 @@ $agingLabels = [
 ];
 $money = static fn(mixed $value): string => dineroCobranzas($value, $currency);
 $percent = static fn(float $part, float $total): float => $total > 0 ? $part / $total * 100 : 0.0;
-$periodLabel = $year === 'todos' ? 'Todos los años / All years' : $year;
+$periodLabel = $year === 'todos'
+    ? ($monthValue === 'todos'
+        ? 'Todos los años / All years'
+        : $monthLabels[(int) $monthValue] . ' de todos los años / across all years')
+    : ($monthValue === 'todos'
+        ? $year
+        : $monthLabels[(int) $monthValue] . ' ' . $year);
 $selectedClientLabel = $clientCode === '' ? 'Todos los clientes / All clients' : $clientCode;
 
 $trendMonths = [];
 if ($analysis !== null) {
     $trendMonths = array_values($analysis['meses']);
-    if ($year !== 'todos') {
+    if ($year !== 'todos' && $monthValue === 'todos') {
         $trendMonthsByKey = array_column($trendMonths, null, 'key');
         $trendMonths = [];
         for ($month = 1; $month <= 12; $month++) {
             $key = sprintf('%04d-%02d', (int) $year, $month);
             $trendMonths[] = $trendMonthsByKey[$key] ?? ['key' => $key, 'cobrado' => 0.0, 'pendiente' => 0.0];
         }
+    } elseif ($monthValue !== 'todos') {
+        $key = $year === 'todos' ? sprintf('%04d-%02d', (int) date('Y'), (int) $monthValue) : sprintf('%04d-%02d', (int) $year, (int) $monthValue);
+        $trendMonthsByKey = array_column($trendMonths, null, 'key');
+        $trendMonths = [$trendMonthsByKey[$key] ?? ['key' => $key, 'cobrado' => 0.0, 'pendiente' => 0.0]];
     } elseif (count($trendMonths) > 12) {
         $trendMonths = array_slice($trendMonths, -12);
     }
@@ -129,6 +159,12 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
                 <?php foreach ($years as $optionYear): ?><option value="<?= (int) $optionYear ?>"<?= $year === (string) $optionYear ? ' selected' : '' ?>><?= (int) $optionYear ?></option><?php endforeach; ?>
             </select>
         </label>
+        <label>Mes / Month
+            <select name="mes">
+                <option value="todos"<?= $monthValue === 'todos' ? ' selected' : '' ?>>Todos / All</option>
+                <?php foreach ($monthLabels as $number => $label): ?><option value="<?= $number ?>"<?= $monthValue !== 'todos' && $number === (int) $monthValue ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+            </select>
+        </label>
         <label>Moneda / Currency
             <select name="moneda">
                 <option value="PEN"<?= $currency === 'PEN' ? ' selected' : '' ?>>Soles (PEN)</option>
@@ -156,12 +192,12 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
 <div class="analysis-context">
     <strong><?= e($periodLabel) ?> · <?= $currency ?> · <?= e($selectedClientLabel) ?></strong>
     <span>Reporte / Report: <?= e($load['desde']) ?> → <?= e($load['hasta']) ?> · Carga / Load: <?= e($load['creado_en']) ?></span>
-    <span>La cartera se basa en la carga seleccionada; no se mezclan monedas. / The portfolio uses the selected load; currencies are not combined.</span>
+    <span>El pendiente proviene de la carga seleccionada; lo cobrado usa la fecha de ingreso en banco, igual que el reporte de pagos. / Outstanding uses the selected load; collected uses bank receipt dates, matching the payments report.</span>
 </div>
 
 <section class="analysis-kpis" aria-label="Indicadores principales / Main indicators">
     <article class="analysis-kpi analysis-kpi-blue"><span aria-hidden="true">$</span><div><h2>Cartera / Portfolio</h2><strong><?= e($money($analysis['cartera'])) ?></strong><small>Saldo positivo pagado + pendiente / Paid + outstanding positive balance</small></div></article>
-    <article class="analysis-kpi analysis-kpi-green"><span aria-hidden="true">✓</span><div><h2>Cobrado / Collected</h2><strong><?= e($money($analysis['cobrado'])) ?></strong><small><?= number_format($analysis['tasa_cobranza'], 1) ?>% del total positivo / of positive balance</small></div></article>
+    <article class="analysis-kpi analysis-kpi-green"><span aria-hidden="true">✓</span><div><h2>Cobrado / Collected</h2><strong><?= e($money($analysis['cobrado'])) ?></strong><small>Fecha de ingreso en banco / Bank receipt date · <?= (int) $analysis['documentos_cobrados'] ?> partidas / items</small></div></article>
     <article class="analysis-kpi analysis-kpi-orange"><span aria-hidden="true">↗</span><div><h2>Saldo pendiente / Outstanding</h2><strong><?= e($money($analysis['pendiente'])) ?></strong><small><?= (int) $analysis['documentos'] ?> documentos / documents</small></div></article>
     <article class="analysis-kpi analysis-kpi-red"><span aria-hidden="true">!</span><div><h2>Saldo vencido / Overdue</h2><strong><?= e($money($analysis['vencido'])) ?></strong><small><?= number_format($percent($overdue, $pending), 1) ?>% del pendiente / of outstanding</small></div></article>
     <article class="analysis-kpi analysis-kpi-teal"><span aria-hidden="true">♟</span><div><h2>Clientes / Clients</h2><strong><?= (int) $analysis['clientes'] ?></strong><small>Con deuda positiva / With positive debt</small></div></article>
@@ -243,7 +279,7 @@ portalStart('Análisis de Cobranzas / Collection Analysis');
     <section class="analysis-panel analysis-trend" aria-labelledby="analysis-trend-title">
         <div class="analysis-panel-heading">
             <h2 id="analysis-trend-title">Evolución de la cartera / Portfolio trend</h2>
-            <span>Saldos agrupados por vencimiento / Balances grouped by due date</span>
+            <span>Cobrado por ingreso en banco; pendiente por vencimiento / Collected by bank date; outstanding by due date</span>
         </div>
         <div class="analysis-chart-legend"><span><i class="analysis-dot-green"></i>Cobrado / Collected</span><span><i class="analysis-dot-blue"></i>Pendiente / Outstanding</span></div>
         <div class="analysis-trend-bars" role="img" aria-label="Cobrado y pendiente por mes / Collected and outstanding by month">

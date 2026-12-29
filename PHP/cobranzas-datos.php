@@ -436,10 +436,10 @@ function resumenCobranzas(PDO $db, int $loadId, string $currency, ?string $start
     return $statement->fetch();
 }
 
-function documentosAnalisisCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null, ?string $clientCode = null): array
+function documentosAnalisisCobranzas(PDO $db, int $loadId, string $currency, ?string $start = null, ?string $end = null, ?string $clientCode = null, ?int $month = null): array
 {
     [$where, $params] = filtrosDocumentosCobranzas(
-        $loadId, $currency, $start, $end, '', 'todos', '', $clientCode
+        $loadId, $currency, $start, $end, '', 'todos', '', $clientCode, $month
     );
     $statement = $db->prepare("SELECT d.*, COALESCE(ep.estado_pago, 'Pendiente') AS estado_pago,
         ep.fecha_ingreso, DATEDIFF(CURDATE(), d.vencimiento_documento) AS dias_vencidos
@@ -451,7 +451,7 @@ function documentosAnalisisCobranzas(PDO $db, int $loadId, string $currency, ?st
     return $statement->fetchAll();
 }
 
-function calcularAnalisisCobranzas(array $documents, string $currency): array
+function calcularAnalisisCobranzas(array $documents, string $currency, array $paidDocuments = []): array
 {
     if (!in_array($currency, ['PEN', 'USD'], true)) {
         throw new InvalidArgumentException('Selecciona una moneda válida.');
@@ -495,7 +495,6 @@ function calcularAnalisisCobranzas(array $documents, string $currency): array
             }
             continue;
         }
-        $analysis['cartera'] += $balance;
         $monthKey = substr((string) ($document['vencimiento_documento'] ?? $document['emision'] ?? ''), 0, 7);
         if (!isset($analysis['meses'][$monthKey]) && preg_match('/\A[0-9]{4}-[0-9]{2}\z/', $monthKey) === 1) {
             $analysis['meses'][$monthKey] = [
@@ -506,11 +505,6 @@ function calcularAnalisisCobranzas(array $documents, string $currency): array
         }
         $isPaid = ($document['estado_pago'] ?? 'Pendiente') === 'Pagado';
         if ($isPaid) {
-            $analysis['cobrado'] += $balance;
-            $analysis['documentos_cobrados']++;
-            if (isset($analysis['meses'][$monthKey])) {
-                $analysis['meses'][$monthKey]['cobrado'] += $balance;
-            }
             continue;
         }
 
@@ -557,6 +551,24 @@ function calcularAnalisisCobranzas(array $documents, string $currency): array
         }
     }
 
+    foreach ($paidDocuments as $document) {
+        $balance = (float) ($document[$balanceColumn] ?? 0);
+        if ($balance <= 0) {
+            continue;
+        }
+        $analysis['cobrado'] += $balance;
+        $analysis['documentos_cobrados']++;
+        $paymentMonth = substr((string) ($document['fecha_ingreso'] ?? ''), 0, 7);
+        if (preg_match('/\A[0-9]{4}-[0-9]{2}\z/', $paymentMonth) === 1) {
+            $analysis['meses'][$paymentMonth] ??= [
+                'key' => $paymentMonth,
+                'cobrado' => 0.0,
+                'pendiente' => 0.0,
+            ];
+            $analysis['meses'][$paymentMonth]['cobrado'] += $balance;
+        }
+    }
+    $analysis['cartera'] = $analysis['cobrado'] + $analysis['pendiente'];
     $analysis['clientes'] = count($clients);
     $analysis['dias_promedio'] = $analysis['vencido'] > 0
         ? $weightedOverdueDays / $analysis['vencido'] : 0.0;
