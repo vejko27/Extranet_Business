@@ -128,6 +128,8 @@ $noDueDate = $analysis['sin_vencimiento'] ?? 0.0;
 $overdueDegrees = $pending > 0 ? $overdue / $pending * 360 : 0.0;
 $currentDegrees = $pending > 0 ? $currentDebt / $pending * 360 : 0.0;
 $collectionDegrees = ($analysis['tasa_cobranza'] ?? 0.0) / 100 * 360;
+$potentialHighDegrees = $pending > 0 ? (($analysis['potenciales']['alto']['deuda'] ?? 0.0) / $pending * 360) : 0.0;
+$potentialMediumDegrees = $pending > 0 ? (($analysis['potenciales']['medio']['deuda'] ?? 0.0) / $pending * 360) : 0.0;
 $overdueClients = $analysis['clientes_deuda'] ?? [];
 usort($overdueClients, static function (array $a, array $b): int {
     return $b['vencido'] <=> $a['vencido']
@@ -246,6 +248,67 @@ portalStart('Análisis de Cobranzas');
                 </tr>
                 <?php endforeach; ?>
                 <?php if (!$overdueClients): ?><tr><td colspan="5">No hay deuda pendiente.</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="analysis-panel analysis-potential" aria-labelledby="analysis-potential-title">
+        <div class="analysis-panel-heading">
+            <h2 id="analysis-potential-title">Clientes potenciales por aporte</h2>
+            <span><?= (int) $analysis['clientes'] ?> clientes con saldo pendiente</span>
+        </div>
+        <p>Priorización por concentración de deuda: los clientes se agrupan hasta completar el 50%, 80% y 100% del saldo pendiente.</p>
+        <ol class="analysis-potential-pyramid">
+            <?php foreach (['alto', 'medio', 'bajo'] as $level):
+                $potential = $analysis['potenciales'][$level];
+            ?>
+            <li class="analysis-potential-<?= $level ?>">
+                <strong><?= strtoupper($level) ?></strong>
+                <span><?= (int) $potential['clientes'] ?> cliente<?= (int) $potential['clientes'] === 1 ? '' : 's' ?> · <?= number_format($percent((float) $potential['deuda'], $pending), 1) ?>%</span>
+                <small><?= e($money($potential['deuda'])) ?></small>
+            </li>
+            <?php endforeach; ?>
+        </ol>
+    </section>
+
+    <section class="analysis-panel" aria-labelledby="analysis-potential-share-title">
+        <div class="analysis-panel-heading">
+            <h2 id="analysis-potential-share-title">Participación por nivel</h2>
+        </div>
+        <div class="analysis-donut-layout">
+            <div class="analysis-potential-donut<?= $pending <= 0 ? ' analysis-donut-empty' : '' ?>"
+                style="--potential-high: <?= number_format($potentialHighDegrees, 3, '.', '') ?>deg; --potential-medium: <?= number_format($potentialMediumDegrees, 3, '.', '') ?>deg"
+                role="img" aria-label="Participación de la deuda por nivel de prioridad">
+                <span><strong><?= e($money($pending)) ?></strong><small>Saldo potencial</small></span>
+            </div>
+            <dl class="analysis-legend">
+                <?php foreach (['alto' => 'Alto', 'medio' => 'Medio', 'bajo' => 'Bajo'] as $level => $label): ?>
+                <div><dt><i class="analysis-potential-dot-<?= $level ?>"></i><?= $label ?></dt><dd><?= number_format($percent((float) $analysis['potenciales'][$level]['deuda'], $pending), 1) ?>%</dd></div>
+                <?php endforeach; ?>
+            </dl>
+        </div>
+    </section>
+
+    <section class="analysis-panel analysis-potential-clients" aria-labelledby="analysis-potential-clients-title">
+        <div class="analysis-panel-heading">
+            <h2 id="analysis-potential-clients-title">Clientes potenciales</h2>
+            <a href="cobranzas.php?<?= e(http_build_query(['carga' => $load['id'], 'anio' => $year, 'moneda' => $currency])) ?>">Ver cartera completa</a>
+        </div>
+        <div class="table-wrap">
+            <table class="analysis-clients-table">
+                <thead><tr><th>#</th><th>Cliente</th><th>Saldo pendiente</th><th>Aporte</th><th>Nivel</th></tr></thead>
+                <tbody>
+                <?php foreach (array_slice($analysis['clientes_deuda'], 0, 5) as $index => $client): ?>
+                <tr>
+                    <td><?= $index + 1 ?></td>
+                    <td><strong><?= e($client['cliente_nombre']) ?></strong><small><?= e($client['cliente_codigo']) ?></small></td>
+                    <td><?= e($money($client['deuda'])) ?></td>
+                    <td><?= number_format($percent((float) $client['deuda'], $pending), 1) ?>%</td>
+                    <td><span class="analysis-potential-badge analysis-potential-badge-<?= e($client['potencial']) ?>"><?= e(ucfirst($client['potencial'])) ?></span></td>
+                </tr>
+                <?php endforeach; ?>
+                <?php if (!$analysis['clientes_deuda']): ?><tr><td colspan="5">No hay clientes potenciales.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>

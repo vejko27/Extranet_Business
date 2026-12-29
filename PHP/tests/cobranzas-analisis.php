@@ -68,6 +68,9 @@ assertAnalisisCobranzas(abs($analysis['tasa_cobranza'] - 36.363636) < 0.001, 'La
 assertAnalisisCobranzas((float) $analysis['aging']['atraso_31_60'] === 100.0, 'La antigüedad de 31 a 60 días es incorrecta.');
 assertAnalisisCobranzas((float) $analysis['clientes_deuda'][0]['deuda'] === 150.0, 'La concentración por cliente no está ordenada por deuda.');
 assertAnalisisCobranzas(abs($analysis['concentracion'] - 85.7142857) < 0.001, 'La concentración del cliente principal es incorrecta.');
+assertAnalisisCobranzas($analysis['clientes_deuda'][0]['potencial'] === 'alto', 'El cliente principal no quedó como potencial alto.');
+assertAnalisisCobranzas((int) $analysis['potenciales']['alto']['clientes'] === 1, 'La segmentación no separa el primer 50% del potencial.');
+assertAnalisisCobranzas(abs((float) $analysis['potenciales']['bajo']['deuda'] - 25.0) < 0.001, 'El nivel bajo no concentra la cola de la deuda correctamente.');
 assertAnalisisCobranzas((float) $analysis['meses']['2026-01']['cobrado'] === 100.0, 'La serie mensual no agrupa el ingreso en banco.');
 
 $empty = calcularAnalisisCobranzas([], 'USD');

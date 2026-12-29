@@ -483,6 +483,11 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
             'sin_vencimiento' => 0.0,
         ],
         'clientes_deuda' => [],
+        'potenciales' => [
+            'alto' => ['clientes' => 0, 'deuda' => 0.0],
+            'medio' => ['clientes' => 0, 'deuda' => 0.0],
+            'bajo' => ['clientes' => 0, 'deuda' => 0.0],
+        ],
         'meses' => [],
     ];
     $clients = [];
@@ -579,10 +584,20 @@ function calcularAnalisisCobranzas(array $documents, string $currency, array $pa
             ?: strcmp($a['cliente_nombre'], $b['cliente_nombre'])
             ?: strcmp($a['cliente_codigo'], $b['cliente_codigo']);
     });
-    $analysis['clientes_deuda'] = $clients;
     if ($analysis['pendiente'] > 0 && $clients) {
         $analysis['concentracion'] = (float) $clients[0]['deuda'] / $analysis['pendiente'] * 100;
     }
+    $accumulatedDebt = 0.0;
+    foreach ($clients as &$client) {
+        $startShare = $accumulatedDebt / max(0.01, $analysis['pendiente']) * 100;
+        $level = $startShare < 50 ? 'alto' : ($startShare < 80 ? 'medio' : 'bajo');
+        $client['potencial'] = $level;
+        $analysis['potenciales'][$level]['clientes']++;
+        $analysis['potenciales'][$level]['deuda'] += (float) $client['deuda'];
+        $accumulatedDebt += (float) $client['deuda'];
+    }
+    unset($client);
+    $analysis['clientes_deuda'] = $clients;
     ksort($analysis['meses']);
     return $analysis;
 }
