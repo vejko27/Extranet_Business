@@ -10,7 +10,6 @@ require __DIR__ . '/../database.php';
 require __DIR__ . '/funciones.php';
 
 $dryRun = in_array('--dry-run', $argv, true);
-$alertId = null;
 $db = null;
 
 try {
@@ -40,39 +39,22 @@ try {
         exit(0);
     }
 
-    $insert = $db->prepare('INSERT IGNORE INTO cobranzas_alertas_email
-        (semana_inicio, clientes, documentos, destinatarios) VALUES (?, ?, ?, ?)');
-    $insert->execute([
-        $weekStart->format('Y-m-d'),
-        $clientCount,
-        $documentCount,
-        implode(',', $config['recipient_emails']),
-    ]);
-    if ($insert->rowCount() === 0) {
+    $result = procesarAlertaSemanalCobranzas($db, $config, $today);
+    if ($result['estado'] === 'sin_carga') {
+        echo '[' . $today->format('Y-m-d H:i:s') . "] Sin cargas de Cobranzas; no se envió alerta.\n";
+        exit(0);
+    }
+    if ($result['estado'] === 'procesado') {
         echo '[' . $today->format('Y-m-d H:i:s') . "] La alerta de esta semana ya fue procesada.\n";
         exit(0);
     }
-    $alertId = (int) $db->lastInsertId();
-
-    if (!$clients) {
+    if ($result['estado'] === 'sin_clientes') {
         echo '[' . $today->format('Y-m-d H:i:s') . "] No hay clientes vencidos; la semana quedó registrada sin envío.\n";
         exit(0);
     }
-
-    enviarCorreoAlertasCobranzas($config, $mail['subject'], $mail['html']);
-    $update = $db->prepare('UPDATE cobranzas_alertas_email SET enviado = 1, enviado_en = NOW() WHERE id = ?');
-    $update->execute([$alertId]);
     echo '[' . $today->format('Y-m-d H:i:s') . '] Alerta enviada a '
-        . implode(', ', $config['recipient_emails']) . " con $clientCount cliente(s) vencido(s).\n";
+        . implode(', ', $config['recipient_emails']) . " con {$result['clientes']} cliente(s) vencido(s).\n";
 } catch (Throwable $exception) {
-    if ($db instanceof PDO && $alertId !== null) {
-        try {
-            $delete = $db->prepare('DELETE FROM cobranzas_alertas_email WHERE id = ? AND enviado = 0');
-            $delete->execute([$alertId]);
-        } catch (Throwable $cleanupException) {
-            error_log('Smart Business alertas de Cobranzas, limpieza: ' . $cleanupException->getMessage());
-        }
-    }
     error_log('Smart Business alertas de Cobranzas: ' . $exception->getMessage());
     fwrite(STDERR, "No se pudo completar la alerta semanal de Cobranzas: {$exception->getMessage()}\n");
     exit(1);

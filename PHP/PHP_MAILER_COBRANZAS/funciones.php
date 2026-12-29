@@ -180,6 +180,46 @@ function crearCorreoAlertasCobranzas(array $clients, DateTimeImmutable $date, ar
     return ['subject' => $subject, 'html' => $html, 'text' => implode(PHP_EOL, $textLines)];
 }
 
+function procesarAlertaSemanalCobranzas(PDO $db, array $config, DateTimeImmutable $today): array
+{
+    $weekStart = $today->modify('monday this week');
+    $load = $db->query('SELECT id, archivo, desde, hasta FROM cobranzas_importaciones ORDER BY id DESC LIMIT 1')->fetch();
+    if (!$load) {
+        return ['estado' => 'sin_carga', 'enviado' => false, 'clientes' => 0, 'documentos' => 0];
+    }
+
+    $clients = clientesVencidosAlertasCobranzas($db, (int) $load['id']);
+    $clientCount = count(array_unique(array_column($clients, 'cliente_codigo')));
+    $documentCount = array_sum(array_map(static fn(array $client): int => (int) $client['documentos'], $clients));
+    $insert = $db->prepare('INSERT IGNORE INTO cobranzas_alertas_email
+        (semana_inicio, clientes, documentos, destinatarios) VALUES (?, ?, ?, ?)');
+    $insert->execute([
+        $weekStart->format('Y-m-d'),
+        $clientCount,
+        $documentCount,
+        implode(',', $config['recipient_emails']),
+    ]);
+    if ($insert->rowCount() === 0) {
+        return ['estado' => 'procesado', 'enviado' => false, 'clientes' => $clientCount, 'documentos' => $documentCount];
+    }
+    $alertId = (int) $db->lastInsertId();
+    if (!$clients) {
+        return ['estado' => 'sin_clientes', 'enviado' => false, 'clientes' => 0, 'documentos' => 0];
+    }
+
+    try {
+        $mail = crearCorreoAlertasCobranzas($clients, $today, $load);
+        enviarCorreoAlertasCobranzas($config, $mail['subject'], $mail['html']);
+        $db->prepare('UPDATE cobranzas_alertas_email SET enviado = 1, enviado_en = NOW() WHERE id = ?')
+            ->execute([$alertId]);
+    } catch (Throwable $exception) {
+        $db->prepare('DELETE FROM cobranzas_alertas_email WHERE id = ? AND enviado = 0')->execute([$alertId]);
+        throw $exception;
+    }
+
+    return ['estado' => 'enviado', 'enviado' => true, 'clientes' => $clientCount, 'documentos' => $documentCount];
+}
+
 function solicitudMicrosoftGraphAlertasCobranzas(string $url, string $token, array $payload): array
 {
     if (!function_exists('curl_init')) {

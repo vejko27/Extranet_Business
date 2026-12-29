@@ -6,6 +6,52 @@ require __DIR__ . '/layout.php';
 require __DIR__ . '/cobranzas-datos.php';
 exigirPermiso('Cobranzas', 'ver');
 
+$isSystemAdmin = (int) $_SESSION['rol_id'] === 1;
+$alertNotice = '';
+$alertError = '';
+if ($isSystemAdmin && isset($_SESSION['cobranzas_alerta_aviso'])) {
+    $alertNotice = (string) $_SESSION['cobranzas_alerta_aviso'];
+    unset($_SESSION['cobranzas_alerta_aviso']);
+}
+if ($isSystemAdmin && isset($_SESSION['cobranzas_alerta_error'])) {
+    $alertError = (string) $_SESSION['cobranzas_alerta_error'];
+    unset($_SESSION['cobranzas_alerta_error']);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$isSystemAdmin) {
+        http_response_code(403);
+        exit('Acceso denegado.');
+    }
+    if (($_POST['accion'] ?? '') !== 'enviar_alerta_cobranzas') {
+        http_response_code(400);
+        exit('Acción no válida.');
+    }
+    if (!validCsrfToken($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('La sesión del formulario ha vencido.');
+    }
+    require_once __DIR__ . '/PHP_MAILER_COBRANZAS/funciones.php';
+    try {
+        $mailConfig = configuracionAlertasCobranzas();
+        date_default_timezone_set($mailConfig['time_zone']);
+        $today = new DateTimeImmutable('today');
+        $result = procesarAlertaSemanalCobranzas($db, $mailConfig, $today);
+        $_SESSION['cobranzas_alerta_aviso'] = match ($result['estado']) {
+            'enviado' => 'Alerta enviada a ' . implode(', ', $mailConfig['recipient_emails'])
+                . ': ' . $result['clientes'] . ' clientes y ' . $result['documentos'] . ' documentos.',
+            'procesado' => 'La alerta de esta semana ya fue procesada. No se envió un duplicado.',
+            'sin_clientes' => 'No hay clientes vencidos. La semana quedó registrada sin envío.',
+            default => 'No hay una carga de cobranzas para enviar.',
+        };
+    } catch (Throwable $exception) {
+        error_log('Smart Business alerta manual de Cobranzas: ' . $exception->getMessage());
+        $_SESSION['cobranzas_alerta_error'] = 'No se pudo enviar la alerta. Revisa la configuración y el registro del servidor.';
+    }
+    $queryString = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: cobranzas-analisis.php' . ($queryString !== '' ? '?' . $queryString : ''), true, 303);
+    exit;
+}
+
 $currency = $_GET['moneda'] ?? 'PEN';
 $year = $_GET['anio'] ?? date('Y');
 $monthValue = $_GET['mes'] ?? date('n');
@@ -31,6 +77,7 @@ $years = [];
 $documents = [];
 $paidDocuments = [];
 $analysis = null;
+$weeklyAlert = null;
 try {
     $loads = cargasCobranzas($db);
     $load = cargaCobranzas($loads, $_GET['carga'] ?? null);
@@ -65,6 +112,29 @@ try {
             }
         ));
         $analysis = calcularAnalisisCobranzas($documents, $currency, $paidDocuments);
+    }
+    if ($isSystemAdmin) {
+        try {
+            require_once __DIR__ . '/PHP_MAILER_COBRANZAS/funciones.php';
+            $mailConfig = configuracionAlertasCobranzas();
+            $mailTimezone = new DateTimeZone($mailConfig['time_zone']);
+            $weekStart = (new DateTimeImmutable('today', $mailTimezone))->modify('monday this week')->format('Y-m-d');
+            $alertStatement = $db->prepare('SELECT clientes, documentos, destinatarios, enviado, enviado_en
+                FROM cobranzas_alertas_email WHERE semana_inicio = ?');
+            $alertStatement->execute([$weekStart]);
+            $weeklyAlert = $alertStatement->fetch() ?: [
+                'clientes' => 0,
+                'documentos' => 0,
+                'destinatarios' => implode(',', $mailConfig['recipient_emails']),
+                'enviado' => 0,
+                'enviado_en' => null,
+            ];
+            $weeklyAlert['time_zone'] = $mailConfig['time_zone'];
+        } catch (Throwable $exception) {
+            error_log('Smart Business estado de alertas de Cobranzas: ' . $exception->getMessage());
+            $weeklyAlert = ['clientes' => 0, 'documentos' => 0, 'destinatarios' => 'Sin configurar', 'enviado' => 0, 'enviado_en' => null, 'time_zone' => 'America/Lima', 'error' => true];
+            $alertError = 'La configuración privada del correo no está disponible o no es válida.';
+        }
     }
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
@@ -161,6 +231,30 @@ portalStart('Análisis de Cobranzas');
         <p>Seguimiento gerencial de la cartera importada.</p>
     </div>
 </div>
+
+<?php if ($isSystemAdmin): ?>
+<section class="analysis-admin-alerts" aria-labelledby="analysis-admin-alerts-title">
+    <div>
+        <p class="eyebrow">Administración de sistemas</p>
+        <h2 id="analysis-admin-alerts-title">Alertas semanales de Cobranzas</h2>
+        <p>Destino: <strong><?= e($weeklyAlert['destinatarios'] ?? 'Sin configurar') ?></strong> · Programación prevista: lunes a las 8:00 (<?= e($weeklyAlert['time_zone'] ?? 'America/Lima') ?>).</p>
+        <p>Esta semana: <?= (int) ($weeklyAlert['clientes'] ?? 0) ?> clientes, <?= (int) ($weeklyAlert['documentos'] ?? 0) ?> documentos.
+            <?php if (!empty($weeklyAlert['enviado'])): ?>Enviado el <?= e($weeklyAlert['enviado_en']) ?>.<?php else: ?>Aún no enviado.<?php endif; ?>
+        </p>
+    </div>
+    <div class="analysis-admin-alerts-actions">
+        <a class="button button-secondary" href="cobranzas-alertas-instalador.php" download>Descargar instalador de programación</a>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+            <input type="hidden" name="accion" value="enviar_alerta_cobranzas">
+            <button type="submit"<?= !empty($weeklyAlert['enviado']) ? ' disabled' : '' ?>>Enviar alerta de esta semana</button>
+        </form>
+    </div>
+    <p class="analysis-admin-alerts-help">El instalador se ejecuta una sola vez como administrador de Windows. El botón de envío evita duplicados: una sola alerta por semana.</p>
+</section>
+<?php if ($alertNotice !== ''): ?><p class="notice" role="status"><?= e($alertNotice) ?></p><?php endif; ?>
+<?php if ($alertError !== ''): ?><p class="notice error" role="alert"><?= e($alertError) ?></p><?php endif; ?>
+<?php endif; ?>
 
 <section class="card analysis-filters" aria-label="Filtros del análisis">
     <form method="get" class="analysis-filter-form">
